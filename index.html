@@ -1,0 +1,1279 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <meta name="theme-color" content="#123c35">
+  <title>Trinity Sales Import</title>
+  <script src="https://cdn.jsdelivr.net/npm/xlsx-js-style@1.2.0/dist/xlsx.bundle.js"></script>
+  <script src="https://cdn.jsdelivr.net/npm/jszip@3.10.1/dist/jszip.min.js"></script>
+  <style>
+    :root {
+      color-scheme: light;
+      --ink: #1c302c;
+      --muted: #64736e;
+      --line: #dce5e1;
+      --surface: #fff;
+      --canvas: #f3f6f4;
+      --green: #176b55;
+      --green-dark: #123c35;
+      --green-pale: #e8f4ee;
+      --amber: #8b5a00;
+      --amber-pale: #fff4d9;
+      --red: #a52b2b;
+      --red-pale: #fff0ef;
+      --shadow: 0 12px 30px rgba(27, 52, 45, .06);
+      font-family: "Segoe UI", Arial, sans-serif;
+    }
+
+    * { box-sizing: border-box; }
+    body { margin: 0; background: var(--canvas); color: var(--ink); }
+    button, input { font: inherit; }
+    .topbar { background: var(--green-dark); color: white; padding: 21px 28px; }
+    .topbar-inner { width: min(1880px, calc(100% - 56px)); margin: 0 auto; }
+    .topbar-inner { display: flex; justify-content: space-between; align-items: center; gap: 20px; }
+    .brand { display: flex; align-items: center; gap: 13px; }
+    .brand-mark {
+      width: 39px; height: 39px; display: grid; place-items: center;
+      border: 1px solid rgba(255,255,255,.35); border-radius: 12px;
+      color: #b7e5ce; font-weight: 800; letter-spacing: -.05em;
+    }
+    h1 { margin: 0; font-size: 19px; font-weight: 650; letter-spacing: -.02em; }
+    .brand-subtitle { color: #c3d6d0; font-size: 12px; margin-top: 3px; }
+    .privacy { font-size: 12px; color: #c3d6d0; white-space: nowrap; }
+    .app-layout {
+      width: min(1920px, 100%);
+      margin: 0 auto;
+      padding: 18px 28px 40px;
+      display: grid;
+      grid-template-columns: 220px minmax(0, 1fr);
+      align-items: start;
+      gap: 22px;
+    }
+    .sidebar {
+      position: sticky;
+      top: 18px;
+      display: flex;
+      flex-direction: column;
+      gap: 4px;
+      padding: 13px 10px;
+      background: var(--surface);
+      border: 1px solid var(--line);
+      border-radius: 12px;
+      box-shadow: var(--shadow);
+    }
+    .sidebar-label { padding: 5px 10px 8px; color: var(--muted); font-size: 10px; font-weight: 800; letter-spacing: .1em; text-transform: uppercase; }
+    .sidebar-group-label { padding: 14px 10px 6px; color: var(--muted); font-size: 10px; font-weight: 800; letter-spacing: .1em; text-transform: uppercase; }
+    .sidebar-divider { height: 1px; margin: 8px 6px 0; background: var(--line); }
+    .sidebar-link {
+      display: flex;
+      align-items: center;
+      gap: 10px;
+      width: 100%;
+      padding: 10px;
+      border: 0;
+      border-radius: 8px;
+      background: transparent;
+      color: #53645e;
+      font-size: 12px;
+      font-weight: 650;
+      text-align: left;
+      text-decoration: none;
+      cursor: pointer;
+    }
+    .sidebar-link:hover { background: #f3f8f5; color: var(--green-dark); }
+    .sidebar-link.active { background: var(--green-pale); color: var(--green); }
+    .sidebar-index {
+      display: grid;
+      place-items: center;
+      width: 23px;
+      height: 23px;
+      flex: 0 0 23px;
+      border-radius: 7px;
+      background: #f1f5f3;
+      color: #71817a;
+      font-size: 9px;
+      font-weight: 800;
+    }
+    .sidebar-link.active .sidebar-index { background: #d3eadc; color: var(--green); }
+    .app-layout > main { width: 100%; min-width: 0; max-width: none; margin: 0; padding: 8px 0 30px; }
+    .intro { display: flex; justify-content: space-between; gap: 24px; align-items: end; margin-bottom: 22px; }
+    .eyebrow { color: var(--green); font-size: 11px; font-weight: 800; letter-spacing: .12em; text-transform: uppercase; }
+    h2 { font-size: 25px; letter-spacing: -.035em; margin: 7px 0 6px; }
+    .intro p { color: var(--muted); font-size: 14px; margin: 0; max-width: 720px; line-height: 1.55; }
+    .company-tag { color: var(--green-dark); background: var(--green-pale); border: 1px solid #d5e9dd; padding: 9px 12px; border-radius: 8px; font-size: 12px; font-weight: 650; white-space: nowrap; }
+    .panel { background: var(--surface); border: 1px solid var(--line); border-radius: 13px; box-shadow: var(--shadow); }
+    .upload-panel { padding: 14px 16px; }
+    .section-heading { display: flex; justify-content: space-between; gap: 18px; align-items: baseline; margin-bottom: 10px; }
+    .section-heading h3 { margin: 0; font-size: 16px; }
+    .section-heading p { margin: 0; color: var(--muted); font-size: 12px; }
+    .upload-grid { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 9px; }
+    .upload-card {
+      position: relative; border: 1px solid var(--line); border-radius: 10px;
+      padding: 10px 12px; min-height: 0; transition: border-color .15s, background .15s;
+    }
+    .upload-card:hover { border-color: #9dc8b4; background: #fcfefd; }
+    .upload-card input { position: absolute; inset: 0; width: 100%; height: 100%; opacity: 0; cursor: pointer; }
+    .upload-top { display: flex; justify-content: space-between; align-items: center; gap: 12px; }
+    .upload-title { font-size: 13px; font-weight: 700; }
+    .required { color: var(--red); font-size: 10px; font-weight: 750; text-transform: uppercase; letter-spacing: .05em; }
+    .optional { color: var(--muted); font-size: 10px; font-weight: 750; text-transform: uppercase; letter-spacing: .05em; }
+    .upload-help { font-size: 11px; line-height: 1.35; color: var(--muted); margin: 5px 0 7px; }
+    .file-status { display: flex; align-items: center; gap: 7px; color: var(--muted); font-size: 11px; overflow: hidden; }
+    .file-status span:last-child { overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+    .status-dot { flex: 0 0 7px; width: 7px; height: 7px; border-radius: 50%; background: #aab7b2; }
+    .file-status.ready { color: var(--green); font-weight: 650; }
+    .file-status.ready .status-dot { background: #28a16d; }
+    .controls { display: flex; justify-content: space-between; align-items: center; gap: 12px; margin-top: 10px; }
+    .control-note { color: var(--muted); font-size: 11px; }
+    .button-row { display: flex; gap: 9px; }
+    .button {
+      appearance: none; border: 1px solid transparent; border-radius: 8px; padding: 10px 15px;
+      font-size: 12px; font-weight: 700; cursor: pointer; transition: .15s ease;
+    }
+    .button:disabled { opacity: .48; cursor: not-allowed; }
+    .button-primary { background: var(--green); color: white; }
+    .button-primary:hover:not(:disabled) { background: #105742; }
+    .button-secondary { border-color: var(--line); color: var(--ink); background: white; }
+    .button-secondary:hover:not(:disabled) { border-color: #9db8ad; }
+    .notice { margin-top: 14px; padding: 11px 13px; border-radius: 8px; font-size: 12px; line-height: 1.5; display: none; }
+    .notice.visible { display: block; }
+    .notice.error { background: var(--red-pale); color: #7a2020; border: 1px solid #f0c9c6; }
+    .notice.info { background: #eef4fa; color: #38536a; border: 1px solid #d8e5f0; }
+    .results { margin-top: 20px; display: none; }
+    .results.visible { display: block; }
+    .results-head { padding: 18px 20px; display: flex; justify-content: space-between; gap: 16px; align-items: center; }
+    .results-title { display: flex; align-items: center; gap: 10px; }
+    .results-title h3 { font-size: 16px; margin: 0; }
+    .status-badge { border-radius: 99px; padding: 5px 9px; font-size: 10px; font-weight: 800; text-transform: uppercase; letter-spacing: .04em; }
+    .status-badge.pass { color: #176b55; background: var(--green-pale); }
+    .status-badge.warn { color: var(--amber); background: var(--amber-pale); }
+    .status-badge.fail { color: var(--red); background: var(--red-pale); }
+    .export-label { color: var(--muted); font-size: 11px; margin-right: 8px; }
+    .tabs { display: flex; gap: 2px; padding: 0 18px; border-top: 1px solid var(--line); border-bottom: 1px solid var(--line); overflow-x: auto; }
+    .tab {
+      border: 0; background: transparent; padding: 13px 12px; color: var(--muted); font-size: 13px;
+      white-space: nowrap; cursor: pointer; border-bottom: 2px solid transparent; font-weight: 650;
+    }
+    .tab.active { color: var(--green); border-bottom-color: var(--green); }
+    .tab-content { display: none; }
+    .tab-content.active { display: block; }
+    .table-wrap { overflow: auto; max-height: 68vh; }
+    table { border-collapse: collapse; width: 100%; font-size: 14px; }
+    th, td { padding: 12px 14px; text-align: left; border-bottom: 1px solid #edf1ef; white-space: nowrap; }
+    th { position: sticky; top: 0; background: #f8faf9; color: #53645e; font-weight: 750; z-index: 1; }
+    .sales-search { padding: 14px 16px 0; }
+    .sales-search input { width: min(360px, 100%); padding: 9px 11px; border: 1px solid var(--line); border-radius: 7px; color: var(--ink); background: white; }
+    .class-filter { position: relative; display: inline-flex; }
+    .class-filter-trigger { display: inline-flex; align-items: center; gap: 7px; padding: 0; border: 0; background: transparent; color: inherit; font: inherit; font-weight: inherit; cursor: pointer; }
+    .class-filter-trigger.is-filtered { color: var(--green); }
+    .class-filter-menu { position: fixed; top: 0; left: 0; z-index: 1000; width: 280px; max-height: calc(100vh - 16px); overflow: auto; padding: 12px; border: 1px solid var(--line); border-radius: 9px; background: var(--surface); box-shadow: var(--shadow); color: var(--ink); font-size: 13px; font-weight: 400; white-space: normal; }
+    .class-filter-menu[hidden] { display: none; }
+    .class-filter-search { width: 100%; margin-bottom: 9px; padding: 8px 9px; border: 1px solid var(--line); border-radius: 6px; color: var(--ink); font: inherit; }
+    .class-filter-select-all, .class-filter-option { display: flex; align-items: center; gap: 8px; padding: 7px 4px; cursor: pointer; }
+    .class-filter-options { max-height: 190px; overflow-y: auto; border-top: 1px solid var(--line); }
+    .class-filter-actions { display: flex; justify-content: space-between; gap: 8px; margin-top: 10px; padding-top: 10px; border-top: 1px solid var(--line); }
+    .class-filter-action { padding: 7px 9px; border: 1px solid var(--line); border-radius: 6px; background: white; color: var(--ink); font: inherit; font-size: 12px; font-weight: 650; cursor: pointer; }
+    .class-filter-action.apply { border-color: var(--green); background: var(--green); color: white; }
+    .class-filter-empty { padding: 10px 4px; color: var(--muted); font-size: 12px; }
+    td.num { text-align: right; font-variant-numeric: tabular-nums; }
+    .empty-state { color: var(--muted); padding: 25px 20px; text-align: center; font-size: 12px; }
+    .summary-wrap { padding: 18px 20px 21px; }
+    .summary-grid { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 10px; margin-bottom: 18px; }
+    .metric { padding: 12px; background: #f7faf8; border: 1px solid #e8efeb; border-radius: 8px; }
+    .metric-label { color: var(--muted); font-size: 10px; text-transform: uppercase; letter-spacing: .07em; font-weight: 750; }
+    .metric-value { font-size: 19px; font-weight: 750; margin-top: 5px; font-variant-numeric: tabular-nums; }
+    .summary-subhead { font-size: 14px; margin: 17px 0 8px; }
+    .check-list { display: grid; gap: 7px; }
+    .check { display: flex; align-items: flex-start; gap: 9px; padding: 8px 10px; background: #fafcfb; border: 1px solid #edf1ef; border-radius: 7px; font-size: 11px; line-height: 1.45; }
+    .check-icon { font-weight: 850; width: 13px; flex: 0 0 13px; }
+    .check.ok .check-icon { color: var(--green); }
+    .check.warn .check-icon { color: var(--amber); }
+    .check.fail .check-icon { color: var(--red); }
+    .check-collapsible { display: block; padding: 0; }
+    .check-collapsible-header { display: flex; align-items: flex-start; gap: 9px; padding: 8px 10px; cursor: pointer; list-style: none; }
+    .check-collapsible-header::-webkit-details-marker { display: none; }
+    .check-collapsible:not([open]) .check-collapsible-detail { display: none; }
+    .check-collapsible-detail { padding: 0 10px 8px 32px; }
+    .customer-list { color: #30443d; font-size: 11px; line-height: 1.7; max-height: 100px; overflow: auto; }
+    .footnote { text-align: center; color: #84918b; font-size: 10px; margin-top: 16px; }
+    @media (max-width: 950px) {
+      .app-layout { grid-template-columns: 1fr; gap: 12px; padding: 14px 20px 32px; }
+      .sidebar { position: static; flex-direction: row; flex-wrap: wrap; align-items: center; gap: 4px; padding: 8px; }
+      .sidebar-label { width: 100%; padding: 2px 8px 5px; }
+      .sidebar-group-label { padding: 5px 8px; }
+      .sidebar-divider { height: 22px; width: 1px; margin: 0 4px; }
+      .sidebar-link { width: auto; }
+    }
+    @media (max-width: 700px) {
+      .topbar { padding: 16px 0; }
+      .topbar-inner { width: calc(100% - 26px); }
+      .privacy { display: none; }
+      .app-layout { padding: 10px 13px 26px; }
+      .sidebar { flex-wrap: nowrap; overflow-x: auto; }
+      .sidebar-label, .sidebar-group-label, .sidebar-divider { display: none; }
+      .sidebar-link { flex: 0 0 auto; padding: 8px; }
+      .sidebar-index { width: 20px; height: 20px; flex-basis: 20px; }
+      .app-layout > main { padding-top: 2px; }
+      .intro { align-items: flex-start; flex-direction: column; gap: 12px; }
+      h2 { font-size: 22px; }
+      .upload-grid { grid-template-columns: 1fr; }
+      .upload-panel { padding: 16px; }
+      .section-heading { flex-direction: column; gap: 5px; }
+      .controls { align-items: flex-start; flex-direction: column; }
+      .button-row { width: 100%; }
+      .button-row .button { flex: 1; }
+      .results-head { align-items: flex-start; flex-direction: column; }
+      .summary-grid { grid-template-columns: repeat(2, minmax(0, 1fr)); }
+    }
+  </style>
+</head>
+<body>
+  <header class="topbar">
+    <div class="topbar-inner">
+      <div class="brand">
+        <div class="brand-mark" aria-hidden="true">T</div>
+        <div>
+          <h1>Trinity Sales Import</h1>
+          <div class="brand-subtitle">Sales &amp; product workbook preparation</div>
+        </div>
+      </div>
+      <div class="privacy"></div>
+    </div>
+  </header>
+
+  <div class="app-layout">
+    <aside class="sidebar" aria-label="Application navigation">
+      <div class="sidebar-label">Trinity SOP</div>
+      <a class="sidebar-link" href="#upload-section"><span class="sidebar-index">01</span><span>Upload files</span></a>
+      <div class="sidebar-divider" aria-hidden="true"></div>
+      <div class="sidebar-group-label">Review sheets</div>
+      <button class="sidebar-link sidebar-tab active" type="button" data-sidebar-tab="sales" aria-current="page"><span class="sidebar-index">02</span><span>Sales Sheet</span></button>
+      <button class="sidebar-link sidebar-tab" type="button" data-sidebar-tab="new-products"><span class="sidebar-index">03</span><span>Products (new)</span></button>
+      <button class="sidebar-link sidebar-tab" type="button" data-sidebar-tab="all-products"><span class="sidebar-index">04</span><span>Products (all)</span></button>
+      <button class="sidebar-link sidebar-tab" type="button" data-sidebar-tab="summary"><span class="sidebar-index">05</span><span>Summary</span></button>
+    </aside>
+    <main>
+    <section class="intro">
+      <div>
+        <div class="eyebrow">GATP Solutions · SOP 1</div>
+        <h2>Prepare a QBO import workbook</h2>
+        <p>Upload the Trinity prescription export and QBO reference files. Review the sales lines, new products, and SOP checks before downloading the Excel workbook.</p>
+      </div>
+      <div class="company-tag">Trinity Pharmacy LLC</div>
+    </section>
+
+    <section class="panel upload-panel" id="upload-section" aria-labelledby="upload-heading">
+      <div class="section-heading">
+        <h3 id="upload-heading">1. Add your source files</h3>
+        <p>Excel and CSV files supported · no data is uploaded</p>
+      </div>
+      <div class="upload-grid">
+        <label class="upload-card">
+          <input id="sql-file" type="file" accept=".xlsx,.xls,.xlsm,.csv">
+          <div class="upload-top"><span class="upload-title">Trinity SQL export</span><span class="required">Required</span></div>
+          <p class="upload-help">One row per filled prescription. Columns A–V follow the Trinity SQL layout.</p>
+          <div class="file-status" id="sql-status"><span class="status-dot"></span><span>No file selected</span></div>
+        </label>
+        <label class="upload-card">
+          <input id="products-file" type="file" accept=".xlsx,.xls,.xlsm,.csv">
+          <div class="upload-top"><span class="upload-title">QBO Products &amp; Services</span><span class="required">Required</span></div>
+          <p class="upload-help">QuickBooks product/service list export. Used to identify products already in QBO.</p>
+          <div class="file-status" id="products-status"><span class="status-dot"></span><span>No file selected</span></div>
+        </label>
+        <label class="upload-card">
+          <input id="gl-file" type="file" accept=".xlsx,.xls,.xlsm,.csv">
+          <div class="upload-top"><span class="upload-title">QBO General Ledger</span><span class="required">Required</span></div>
+          <p class="upload-help">Used to match SQL customer names to existing QBO spellings. Looks for the “Name” column.</p>
+          <div class="file-status" id="gl-status"><span class="status-dot"></span><span>No file selected</span></div>
+        </label>
+        <label class="upload-card">
+          <input id="template-file" type="file" accept=".xlsx,.xls,.xlsm">
+          <div class="upload-top"><span class="upload-title">Product import template</span><span class="required">Required</span></div>
+          <p class="upload-help">Template_to_import_Product_and_services_trinity.xlsx. Product headers are copied from its first matching header row.</p>
+          <div class="file-status" id="template-status"><span class="status-dot"></span><span>No file selected</span></div>
+        </label>
+      </div>
+      <div class="controls">
+        <div class="control-note">Tip: the SQL worksheet named “trinity” is selected automatically when present.</div>
+        <div class="button-row">
+          <button class="button button-primary" id="process-button" type="button" disabled>Process files</button>
+          <button class="button button-secondary" id="reset-button" type="button">Clear</button>
+        </div>
+      </div>
+      <div class="notice error" id="error-notice" role="alert"></div>
+      <div class="notice info" id="info-notice" role="status"></div>
+    </section>
+
+    <section class="panel results" id="results" aria-labelledby="results-heading">
+      <div class="results-head">
+        <div class="results-title">
+          <h3 id="results-heading">2. Review results</h3>
+          <span class="status-badge" id="overall-badge"></span>
+        </div>
+        <div>
+          <span class="export-label" id="export-message">Ready to export</span>
+          <button class="button button-primary" id="download-button" type="button" disabled>Download Excel workbook</button>
+        </div>
+      </div>
+      <nav class="tabs" aria-label="Workbook sheets">
+        <button class="tab active" type="button" data-tab="sales">Sales Sheet</button>
+        <button class="tab" type="button" data-tab="new-products">Products (new)</button>
+        <button class="tab" type="button" data-tab="all-products">Products (all)</button>
+        <button class="tab" type="button" data-tab="summary">Summary</button>
+      </nav>
+      <div class="tab-content active" id="tab-sales"><div id="sales-table"></div></div>
+      <div class="tab-content" id="tab-new-products"><div id="new-products-table"></div></div>
+      <div class="tab-content" id="tab-all-products"><div id="all-products-table"></div></div>
+      <div class="tab-content" id="tab-summary"><div class="summary-wrap" id="summary-content"></div></div>
+    </section>
+    <div class="footnote">Trinity Sales Import · Processing stays on this device. SheetJS is loaded from jsDelivr to read and write Excel files.</div>
+    </main>
+  </div>
+
+  <script>
+    (function () {
+      "use strict";
+      const state = { files: {}, result: null };
+      let closeClassFilterMenu = null;
+      const inputMap = [
+        ["sql", "sql-file", "sql-status"],
+        ["products", "products-file", "products-status"],
+        ["gl", "gl-file", "gl-status"],
+        ["template", "template-file", "template-status"]
+      ];
+      const productHeaders = [
+        "Product/Service Name", "Sales Description", "SKU", "Type", "Sales Price / Rate",
+        "Income Account", "Purchase Description", "Purchase Cost", "Expense Account",
+        "Quantity on Hand", "Reorder Point", "Inventory Asset Account", "Quantity as-of Date"
+      ];
+      const saleHeaders = ["DateFilled", "Invoice No.", "Description", "Customer", "Amount", "Class"];
+      const moneyFormat = '$#,##0.00;[Red]($#,##0.00)';
+      const monthNames = ["Jan", "Feb", "Mar", "Apr", "May", "Jun", "Jul", "Aug", "Sep", "Oct", "Nov", "Dec"];
+
+      const el = (id) => document.getElementById(id);
+      const hasRequiredFiles = () => Boolean(state.files.sql && state.files.products && state.files.gl && state.files.template);
+      const isMissing = (value) => value === null || value === undefined ||
+        (typeof value === "string" && (!value.trim() || value.trim().toUpperCase() === "NULL"));
+      const cleanText = (value) => isMissing(value) ? "" : String(value).trim();
+      const roundCents = (value) => Math.round((value + Number.EPSILON) * 100);
+      const centsToAmount = (cents) => cents / 100;
+      const formatMoney = (cents) => new Intl.NumberFormat("en-US", {
+        style: "currency", currency: "USD", minimumFractionDigits: 2
+      }).format(centsToAmount(cents));
+
+      inputMap.forEach(([key, inputId, statusId]) => {
+        el(inputId).addEventListener("change", (event) => {
+          const file = event.target.files && event.target.files[0];
+          if (file) state.files[key] = file;
+          else delete state.files[key];
+          const status = el(statusId);
+          status.classList.toggle("ready", Boolean(file));
+          status.lastElementChild.textContent = file ? file.name : "No file selected";
+          el("process-button").disabled = !hasRequiredFiles();
+          hideNotice("error-notice");
+          hideNotice("info-notice");
+        });
+      });
+
+      el("process-button").addEventListener("click", processFiles);
+      el("reset-button").addEventListener("click", resetApplication);
+      el("download-button").addEventListener("click", downloadWorkbook);
+      document.querySelectorAll(".tab").forEach((tab) => tab.addEventListener("click", () => selectTab(tab.dataset.tab)));
+      document.querySelectorAll(".sidebar-tab").forEach((tab) => tab.addEventListener("click", () => {
+        selectTab(tab.dataset.sidebarTab);
+        el("results").scrollIntoView({ behavior: "smooth", block: "start" });
+      }));
+
+      function hideNotice(id) {
+        el(id).classList.remove("visible");
+        el(id).textContent = "";
+      }
+
+      function showNotice(id, message) {
+        const notice = el(id);
+        notice.textContent = message;
+        notice.classList.add("visible");
+      }
+
+      function readWorkbook(file) {
+        return file.arrayBuffer().then((buffer) => XLSX.read(buffer, {
+          type: "array", cellDates: false, raw: true
+        }));
+      }
+
+      function worksheetRows(workbook, preferredSheet) {
+        if (!workbook.SheetNames || !workbook.SheetNames.length) throw new Error("The uploaded file has no worksheets.");
+        const selected = preferredSheet
+          ? workbook.SheetNames.find((name) => name.toLowerCase() === preferredSheet.toLowerCase())
+          : null;
+        const sheet = workbook.Sheets[selected || workbook.SheetNames[0]];
+        return { rows: XLSX.utils.sheet_to_json(sheet, { header: 1, raw: true, defval: null, blankrows: false }), sheetName: selected || workbook.SheetNames[0] };
+      }
+
+      function parseDate(value) {
+        if (isMissing(value)) return null;
+        if (value instanceof Date && !Number.isNaN(value.getTime())) {
+          return new Date(Date.UTC(value.getFullYear(), value.getMonth(), value.getDate()));
+        }
+        if (typeof value === "number" && Number.isFinite(value)) {
+          const days = Math.floor(value);
+          const date = new Date(Date.UTC(1899, 11, 30) + days * 86400000);
+          return Number.isNaN(date.getTime()) ? null : date;
+        }
+        const text = String(value).trim();
+        let match = text.match(/^(\d{4})[-/.](\d{1,2})[-/.](\d{1,2})(?:\D.*)?$/);
+        if (match) return validUtcDate(Number(match[1]), Number(match[2]) - 1, Number(match[3]));
+        match = text.match(/^(\d{1,2})[-/.](\d{1,2})[-/.](\d{2,4})(?:\D.*)?$/);
+        if (match) {
+          let year = Number(match[3]);
+          if (year < 100) year += year >= 70 ? 1900 : 2000;
+          return validUtcDate(year, Number(match[1]) - 1, Number(match[2]));
+        }
+        const parsed = new Date(text);
+        return Number.isNaN(parsed.getTime()) ? null :
+          new Date(Date.UTC(parsed.getFullYear(), parsed.getMonth(), parsed.getDate()));
+      }
+
+      function validUtcDate(year, month, day) {
+        const date = new Date(Date.UTC(year, month, day));
+        if (date.getUTCFullYear() !== year || date.getUTCMonth() !== month || date.getUTCDate() !== day) return null;
+        return date;
+      }
+
+      function dateSerial(date) {
+        return Math.round((Date.UTC(date.getUTCFullYear(), date.getUTCMonth(), date.getUTCDate()) -
+          Date.UTC(1899, 11, 30)) / 86400000);
+      }
+
+      function parseNumber(value) {
+        if (isMissing(value)) return null;
+        if (typeof value === "number") return Number.isFinite(value) ? value : null;
+        let text = String(value).trim();
+        const negative = /^\(.*\)$/.test(text);
+        text = text.replace(/[,$\s]/g, "").replace(/^\((.*)\)$/, "$1");
+        if (!text || !/^[+-]?(?:\d+(?:\.\d*)?|\.\d+)$/.test(text)) return null;
+        const number = Number(text) * (negative ? -1 : 1);
+        return Number.isFinite(number) ? number : null;
+      }
+
+      function normalizedCustomer(value) {
+        return cleanText(value).toLocaleLowerCase().replace(/[\s\p{P}\p{S}]/gu, "");
+      }
+
+      function normalizedProduct(value) {
+        return cleanText(value).toLocaleLowerCase();
+      }
+
+      function classify(value) {
+        const entity = cleanText(value);
+        if (!entity) return "Consolidated:Non 340B";
+        const key = entity.toLocaleLowerCase();
+        if (key === "fpcc") return "Consolidated:FPCC";
+        if (key === "sagebrush") return "Consolidated:Sagebrush Health";
+        return null;
+      }
+
+      function headerIndex(rows, accepted, maxRows) {
+        const limit = Math.min(rows.length, maxRows || 10);
+        for (let i = 0; i < limit; i++) {
+          const row = rows[i] || [];
+          for (let j = 0; j < row.length; j++) {
+            const value = cleanText(row[j]).toLocaleLowerCase().replace(/[^a-z0-9]/g, "");
+            if (accepted.includes(value)) return { row: i, column: j };
+          }
+        }
+        return null;
+      }
+
+      function findTemplateHeaders(rows) {
+        const match = headerIndex(rows, ["productservicename"], 12);
+        if (match) {
+          const row = (rows[match.row] || []).slice(0, 13).map(cleanText);
+          if (row.length === 13 && row.every(Boolean)) return row;
+        }
+        throw new Error("Could not find a complete 13-column “Product/Service Name” header row in the product template.");
+      }
+
+      function collectQboProductNames(rows) {
+        const nameHeader = headerIndex(rows, ["productservicename", "productservice", "name"], 15);
+        if (!nameHeader) throw new Error("Could not find a Product/Service Name or Name column in the QBO product export.");
+        return rows.slice(nameHeader.row + 1).map((row) => cleanText((row || [])[nameHeader.column])).filter(Boolean);
+      }
+
+      function collectGlNames(rows) {
+        const nameHeader = headerIndex(rows, ["name"], 20);
+        if (!nameHeader) throw new Error("Could not find a “Name” column in the QBO General Ledger export.");
+        return rows.slice(nameHeader.row + 1).map((row) => cleanText((row || [])[nameHeader.column])).filter(Boolean);
+      }
+
+      function sqlDataStart(rows) {
+        for (let i = 0; i < Math.min(rows.length, 10); i++) {
+          if ((rows[i] || []).some((value) => cleanText(value).toLocaleLowerCase() === "datefilled")) return i + 1;
+        }
+        for (let i = 0; i < rows.length; i++) {
+          if (parseDate((rows[i] || [])[0])) return i;
+        }
+        throw new Error("Could not locate SQL data. Expected a DateFilled header or dates in column A.");
+      }
+
+      async function processFiles() {
+        el("process-button").disabled = true;
+        el("process-button").textContent = "Processing…";
+        hideNotice("error-notice");
+        hideNotice("info-notice");
+        try {
+          if (typeof XLSX === "undefined") throw new Error("Excel support did not load. Check your internet connection and reload the page; SheetJS is required for Excel/CSV processing.");
+          const [sqlBook, productBook, templateBook, glBook] = await Promise.all([
+            readWorkbook(state.files.sql),
+            readWorkbook(state.files.products),
+            readWorkbook(state.files.template),
+            state.files.gl ? readWorkbook(state.files.gl) : Promise.resolve(null)
+          ]);
+          const sql = worksheetRows(sqlBook, "trinity");
+          const productRows = worksheetRows(productBook).rows;
+          const templateRows = worksheetRows(templateBook).rows;
+          const glRows = glBook ? worksheetRows(glBook).rows : null;
+          const templateColumnNames = findTemplateHeaders(templateRows);
+          const qboProducts = collectQboProductNames(productRows);
+          const glNames = glRows ? collectGlNames(glRows) : [];
+          const result = processSqlRows(sql.rows, sqlDataStart(sql.rows), qboProducts, glNames, Boolean(glRows), templateColumnNames);
+          result.sqlSheetName = sql.sheetName;
+          state.result = result;
+          renderResults(result);
+          el("results").classList.add("visible");
+          showNotice("info-notice", "Processed worksheet “" + sql.sheetName + "”. " +
+            (glRows ? "Customer spellings were matched against the General Ledger." : "No General Ledger was supplied; SQL customer spellings are retained and cannot be checked against QBO."));
+        } catch (error) {
+          state.result = null;
+          el("results").classList.remove("visible");
+          showNotice("error-notice", error && error.message ? error.message : "The files could not be processed.");
+        } finally {
+          el("process-button").disabled = !hasRequiredFiles();
+          el("process-button").textContent = "Process files";
+        }
+      }
+
+      function processSqlRows(rows, start, qboProductNames, glNames, hasGl, templateColumnNames) {
+        const customerSpellings = new Map();
+        glNames.forEach((name) => {
+          const key = normalizedCustomer(name);
+          if (key && !customerSpellings.has(key)) customerSpellings.set(key, name);
+        });
+        const qboProductKeys = new Set(qboProductNames.map(normalizedProduct));
+        const sales = [];
+        const products = [];
+        const productKeys = new Set();
+        const newCustomers = new Set();
+        const invalidEntities = new Set();
+        const duplicateKeys = new Map();
+        const highFees = [];
+        const fpccMissingRows = [];
+        const nullPriceRecords = [];
+        const errors = [];
+        let nullPriceRows = 0;
+        let fpccMissingCount = 0;
+        let numericPriceRows = 0;
+        let invalidPriceRows = 0;
+        let invalidFeeRows = 0;
+        let sourceDrugCents = 0;
+        let sourceFeeCents = 0;
+        let sheetDrugCents = 0;
+        let sheetFeeCents = 0;
+        let drugLineCount = 0;
+        let rowCount = 0;
+
+        for (let i = start; i < rows.length; i++) {
+          const row = rows[i] || [];
+          if (row.every(isMissing)) continue;
+          rowCount++;
+          const date = parseDate(row[0]);
+          const rx = cleanText(row[1]);
+          const drugName = cleanText(row[2]);
+          const sqlCustomer = cleanText(row[5]);
+          const rawFee = row[14];
+          const rawEntity = row[19];
+          const rawPrice = row[20];
+          const price = parseNumber(rawPrice);
+          const fee = parseNumber(rawFee);
+          const priceMissing = isMissing(rawPrice);
+          const feeMissing = isMissing(rawFee);
+
+          if (!date) errors.push("SQL row " + (i + 1) + ": DateFilled is missing or invalid.");
+          if (!rx) errors.push("SQL row " + (i + 1) + ": Rxnumber is missing.");
+          if (!sqlCustomer) errors.push("SQL row " + (i + 1) + ": Primary customer is missing.");
+          if (!priceMissing && price === null) invalidPriceRows++;
+          if (!feeMissing && fee === null) invalidFeeRows++;
+          if (fee !== null) sourceFeeCents += roundCents(fee);
+          if (price !== null) numericPriceRows++;
+          if (!priceMissing && price === null) errors.push("SQL row " + (i + 1) + ": TotalPricePaid is not numeric.");
+          if (!feeMissing && fee === null) errors.push("SQL row " + (i + 1) + ": DispensingFeePaid is not numeric.");
+          if (priceMissing) {
+            nullPriceRows++;
+            const serial = date ? dateSerial(date) : null;
+            const customerKey = normalizedCustomer(sqlCustomer);
+            nullPriceRecords.push({
+              date,
+              invoiceNo: rx + (serial === null ? "" : String(serial)),
+              description: drugName,
+              customer: customerSpellings.get(customerKey) || sqlCustomer,
+              className: classify(rawEntity) || ""
+            });
+          }
+          if (fee !== null && (fee > 100 || (price !== null && price > 0 && fee > price * 0.2))) {
+            const serial = date ? dateSerial(date) : null;
+            const customerKey = normalizedCustomer(sqlCustomer);
+            highFees.push({
+              row: i + 1,
+              drug: drugName || "(unnamed)",
+              feeCents: roundCents(fee),
+              priceCents: price === null ? null : roundCents(price),
+              date,
+              invoiceNo: rx + (serial === null ? "" : String(serial)),
+              description: drugName,
+              customer: customerSpellings.get(customerKey) || sqlCustomer,
+              className: classify(rawEntity) || ""
+            });
+          }
+          if (price === null) continue;
+
+          const drugCents = roundCents(price);
+          sourceDrugCents += drugCents;
+          const className = classify(rawEntity);
+          if (!className) {
+            const entity = cleanText(rawEntity) || "(blank)";
+            invalidEntities.add(entity);
+            errors.push("SQL row " + (i + 1) + ": CoveredEntity “" + entity + "” is not mapped by SOP 1.");
+          }
+          const customerKey = normalizedCustomer(sqlCustomer);
+          const customer = customerSpellings.get(customerKey) || sqlCustomer;
+          if (hasGl && !customerSpellings.has(customerKey)) newCustomers.add(sqlCustomer);
+          const serial = date ? dateSerial(date) : null;
+          const invoiceNo = rx + (serial === null ? "" : String(serial));
+          const duplicateKey = (date ? date.toISOString().slice(0, 10) : "invalid") + "|" + rx;
+          duplicateKeys.set(duplicateKey, (duplicateKeys.get(duplicateKey) || 0) + 1);
+          drugLineCount++;
+
+          if (!drugName) errors.push("SQL row " + (i + 1) + ": Drug name is missing.");
+          else {
+            const productKey = normalizedProduct(drugName);
+            if (!productKeys.has(productKey)) {
+              productKeys.add(productKey);
+              products.push(drugName);
+            }
+            if (drugName.includes(":")) errors.push("Product “" + drugName + "” contains a colon.");
+            if (drugName.length > 100) errors.push("Product “" + drugName + "” exceeds 100 characters.");
+            if (/FPCC|FPPC/i.test(drugName) && isMissing(rawEntity)) {
+              fpccMissingCount++;
+              fpccMissingRows.push(drugName);
+            }
+          }
+          sales.push({ date, serial, invoiceNo, description: drugName, customer, cents: drugCents, className: className || "", type: "drug", sourceIndex: i });
+          sheetDrugCents += drugCents;
+
+          if (fee !== null) {
+            const feeCents = roundCents(fee);
+            if (feeCents !== 0) {
+              sales.push({ date, serial, invoiceNo, description: "Fees", customer, cents: feeCents, className: className || "", type: "fee", sourceIndex: i });
+              sheetFeeCents += feeCents;
+            }
+          }
+        }
+
+        const duplicates = Array.from(duplicateKeys.entries()).filter((entry) => entry[1] > 1).map((entry) => entry[0]);
+        if (duplicates.length) errors.push(duplicates.length + " duplicate Rx + DateFilled invoice key(s) found.");
+        if (invalidPriceRows) errors.push(invalidPriceRows + " row(s) have non-numeric TotalPricePaid values.");
+        if (invalidFeeRows) errors.push(invalidFeeRows + " row(s) have non-numeric DispensingFeePaid values.");
+        const drugDifference = sourceDrugCents - sheetDrugCents;
+        const feeDifference = sourceFeeCents - sheetFeeCents;
+        if (drugDifference !== 0) errors.push("Drug-line tie-out does not balance.");
+        if (feeDifference !== 0) errors.push("Fee-line tie-out does not balance. Fees on rows without a numeric drug amount are not added as sales lines.");
+
+        sales.sort((a, b) => {
+          const dateDiff = (a.serial === null ? Number.MAX_SAFE_INTEGER : a.serial) - (b.serial === null ? Number.MAX_SAFE_INTEGER : b.serial);
+          if (dateDiff) return dateDiff;
+          const invoiceDiff = a.invoiceNo.localeCompare(b.invoiceNo);
+          if (invoiceDiff) return invoiceDiff;
+          if (a.sourceIndex !== b.sourceIndex) return a.sourceIndex - b.sourceIndex;
+          return a.type === b.type ? 0 : (a.type === "drug" ? -1 : 1);
+        });
+        const newProducts = products.filter((name) => !qboProductKeys.has(normalizedProduct(name)));
+        const fpccUnique = Array.from(new Set(fpccMissingRows.map(normalizedProduct)));
+
+        return {
+          sales, products, newProducts, templateColumnNames, newCustomers: Array.from(newCustomers).sort(),
+          invalidEntities: Array.from(invalidEntities), duplicates, highFees, fpccMissingRows: fpccUnique,
+          errors, nullPriceRows, nullPriceRecords, fpccMissingCount, numericPriceRows, invalidPriceRows, invalidFeeRows, rowCount, drugLineCount,
+          sourceDrugCents, sourceFeeCents, sheetDrugCents, sheetFeeCents, drugDifference, feeDifference
+        };
+      }
+
+      function renderTable(containerId, headers, rows, emptyMessage) {
+        const container = el(containerId);
+        const isSalesTable = containerId === "sales-table";
+        if (!rows.length && !isSalesTable) {
+          container.innerHTML = "";
+          const empty = document.createElement("div");
+          empty.className = "empty-state";
+          empty.textContent = emptyMessage;
+          container.appendChild(empty);
+          return;
+        }
+        const wrapper = document.createElement("div");
+        wrapper.className = "table-wrap";
+        const table = document.createElement("table");
+        const thead = document.createElement("thead");
+        const headRow = document.createElement("tr");
+        const tbody = document.createElement("tbody");
+        let appliedClassValues = null;
+        let invoiceSearchInput = null;
+        let searchBar = null;
+        const updateSalesVisibility = () => {
+          if (!isSalesTable) return;
+          const invoiceQuery = invoiceSearchInput.value.trim().toLocaleLowerCase();
+          tbody.querySelectorAll("tr").forEach((row) => {
+            const matchesInvoice = (row.dataset.invoiceNo || "").toLocaleLowerCase().includes(invoiceQuery);
+            const matchesClass = appliedClassValues === null || appliedClassValues.has(row.dataset.classValue || "");
+            row.hidden = !matchesInvoice || !matchesClass;
+          });
+        };
+        if (isSalesTable) {
+          searchBar = document.createElement("div");
+          searchBar.className = "sales-search";
+          invoiceSearchInput = document.createElement("input");
+          invoiceSearchInput.type = "search";
+          invoiceSearchInput.placeholder = "Search Invoice No.";
+          invoiceSearchInput.setAttribute("aria-label", "Search by Invoice No.");
+          invoiceSearchInput.addEventListener("input", updateSalesVisibility);
+          searchBar.appendChild(invoiceSearchInput);
+        }
+        headers.forEach((header) => {
+          const th = document.createElement("th");
+          if (containerId === "sales-table" && header === "Class") {
+            th.className = "class-filter-header";
+            renderClassFilter(th, rows, (values) => {
+              appliedClassValues = values;
+              updateSalesVisibility();
+            });
+          } else {
+            th.textContent = header;
+          }
+          headRow.appendChild(th);
+        });
+        thead.appendChild(headRow);
+        table.appendChild(thead);
+        rows.forEach((row) => {
+          const tr = document.createElement("tr");
+          if (isSalesTable) {
+            tr.dataset.invoiceNo = row[1] === null || row[1] === undefined ? "" : String(row[1]);
+            tr.dataset.classValue = row[5] === null || row[5] === undefined ? "" : String(row[5]);
+          }
+          row.forEach((value, index) => {
+            const td = document.createElement("td");
+            td.textContent = value === null || value === undefined ? "" : String(value);
+            if (index === 4 && headers === saleHeaders) td.className = "num";
+            tr.appendChild(td);
+          });
+          tbody.appendChild(tr);
+        });
+        table.appendChild(tbody);
+        wrapper.appendChild(table);
+        if (isSalesTable) container.replaceChildren(searchBar, wrapper);
+        else container.replaceChildren(wrapper);
+        if (!rows.length) {
+          const empty = document.createElement("div");
+          empty.className = "empty-state";
+          empty.textContent = emptyMessage;
+          container.appendChild(empty);
+        }
+      }
+
+      function renderClassFilter(headerCell, rows, onFilterChange) {
+        if (closeClassFilterMenu) closeClassFilterMenu();
+        const values = ["Consolidated:Non 340B", "Consolidated:FPCC", "Consolidated:Sagebrush Health"];
+        let appliedValues = null;
+        let pendingValues = new Set(values);
+        const container = document.createElement("div");
+        container.className = "class-filter";
+        const trigger = document.createElement("button");
+        trigger.className = "class-filter-trigger";
+        trigger.type = "button";
+        trigger.setAttribute("aria-label", "Filter Class");
+        const title = document.createElement("span");
+        title.textContent = "Class";
+        const icon = document.createElementNS("http://www.w3.org/2000/svg", "svg");
+        icon.setAttribute("viewBox", "0 0 16 16");
+        icon.setAttribute("width", "14");
+        icon.setAttribute("height", "14");
+        icon.setAttribute("aria-hidden", "true");
+        const path = document.createElementNS("http://www.w3.org/2000/svg", "path");
+        path.setAttribute("d", "M2 3h12l-4.5 5v4l-3 1.5V8z");
+        path.setAttribute("fill", "currentColor");
+        icon.appendChild(path);
+        trigger.append(title, icon);
+
+        const menu = document.createElement("div");
+        menu.className = "class-filter-menu";
+        menu.hidden = true;
+        const search = document.createElement("input");
+        search.className = "class-filter-search";
+        search.type = "search";
+        search.placeholder = "Search Class values";
+        search.setAttribute("aria-label", "Search Class values");
+        const selectAllLabel = document.createElement("label");
+        selectAllLabel.className = "class-filter-select-all";
+        const selectAll = document.createElement("input");
+        selectAll.type = "checkbox";
+        const selectAllText = document.createElement("span");
+        selectAllText.textContent = "Select All";
+        selectAllLabel.append(selectAll, selectAllText);
+        const options = document.createElement("div");
+        options.className = "class-filter-options";
+        const actions = document.createElement("div");
+        actions.className = "class-filter-actions";
+        const clearButton = document.createElement("button");
+        clearButton.className = "class-filter-action";
+        clearButton.type = "button";
+        clearButton.textContent = "Clear Filter";
+        const applyButton = document.createElement("button");
+        applyButton.className = "class-filter-action apply";
+        applyButton.type = "button";
+        applyButton.textContent = "Apply";
+        actions.append(clearButton, applyButton);
+        menu.append(search, selectAllLabel, options, actions);
+        container.appendChild(trigger);
+        headerCell.appendChild(container);
+
+        function positionMenu() {
+          const anchor = trigger.getBoundingClientRect();
+          const menuRect = menu.getBoundingClientRect();
+          const margin = 8;
+          const left = Math.max(margin, Math.min(anchor.right - menuRect.width, window.innerWidth - menuRect.width - margin));
+          let top = anchor.bottom + margin;
+          if (top + menuRect.height > window.innerHeight - margin && anchor.top - menuRect.height - margin >= margin) {
+            top = anchor.top - menuRect.height - margin;
+          } else {
+            top = Math.max(margin, Math.min(top, window.innerHeight - menuRect.height - margin));
+          }
+          menu.style.left = left + "px";
+          menu.style.top = top + "px";
+        }
+
+        function closeMenu() {
+          menu.hidden = true;
+          menu.remove();
+          window.removeEventListener("scroll", positionMenu, true);
+          window.removeEventListener("resize", positionMenu);
+          if (closeClassFilterMenu === closeMenu) closeClassFilterMenu = null;
+        }
+
+        closeClassFilterMenu = closeMenu;
+
+        function visibleValues() {
+          const query = search.value.trim().toLocaleLowerCase();
+          return values.filter((value) => (value || "(Blanks)").toLocaleLowerCase().includes(query));
+        }
+
+        function renderOptions() {
+          const shownValues = visibleValues();
+          options.replaceChildren();
+          shownValues.forEach((value) => {
+            const label = document.createElement("label");
+            label.className = "class-filter-option";
+            const checkbox = document.createElement("input");
+            checkbox.type = "checkbox";
+            checkbox.checked = pendingValues.has(value);
+            const text = document.createElement("span");
+            text.textContent = value || "(Blanks)";
+            checkbox.addEventListener("change", () => {
+              if (checkbox.checked) pendingValues.add(value);
+              else pendingValues.delete(value);
+              renderOptions();
+            });
+            label.append(checkbox, text);
+            options.appendChild(label);
+          });
+          if (!shownValues.length) {
+            const empty = document.createElement("div");
+            empty.className = "class-filter-empty";
+            empty.textContent = "No matching classes.";
+            options.appendChild(empty);
+          }
+          const selectedCount = shownValues.filter((value) => pendingValues.has(value)).length;
+          selectAll.checked = shownValues.length > 0 && selectedCount === shownValues.length;
+          selectAll.indeterminate = selectedCount > 0 && selectedCount < shownValues.length;
+        }
+
+        function updateRows() {
+          onFilterChange(appliedValues);
+          trigger.classList.toggle("is-filtered", appliedValues !== null);
+        }
+
+        trigger.addEventListener("click", () => {
+          if (!menu.hidden) {
+            closeMenu();
+            return;
+          }
+          pendingValues = appliedValues === null ? new Set(values) : new Set(appliedValues);
+          search.value = "";
+          renderOptions();
+          closeClassFilterMenu = closeMenu;
+          document.body.appendChild(menu);
+          menu.hidden = false;
+          positionMenu();
+          window.addEventListener("scroll", positionMenu, true);
+          window.addEventListener("resize", positionMenu);
+        });
+        search.addEventListener("input", renderOptions);
+        selectAll.addEventListener("change", () => {
+          visibleValues().forEach((value) => {
+            if (selectAll.checked) pendingValues.add(value);
+            else pendingValues.delete(value);
+          });
+          renderOptions();
+        });
+        applyButton.addEventListener("click", () => {
+          appliedValues = pendingValues.size === values.length ? null : new Set(pendingValues);
+          updateRows();
+          closeMenu();
+        });
+        clearButton.addEventListener("click", () => {
+          appliedValues = null;
+          pendingValues = new Set(values);
+          search.value = "";
+          renderOptions();
+          updateRows();
+        });
+        renderOptions();
+      }
+
+      function renderResults(result) {
+        const salesPreview = result.sales.map((line) => [
+          dateDisplay(line.date), line.invoiceNo, line.description, line.customer,
+          formatMoney(line.cents), line.className
+        ]);
+        renderTable("sales-table", saleHeaders, salesPreview, "No sales lines were generated.");
+        renderTable("new-products-table", result.templateColumnNames, productRows(result.newProducts, result.templateColumnNames), "No new products to import.");
+        renderTable("all-products-table", result.templateColumnNames, productRows(result.products, result.templateColumnNames), "No product names found on drug lines.");
+        renderSummary(result);
+
+        const blocked = result.errors.length > 0;
+        const hasWarnings = result.newCustomers.length > 0 || result.highFees.length > 0 || result.fpccMissingCount > 0;
+        const badge = el("overall-badge");
+        badge.className = "status-badge " + (blocked ? "fail" : hasWarnings ? "warn" : "pass");
+        badge.textContent = blocked ? "Export blocked" : hasWarnings ? "Review flags" : "Checks passed";
+        el("download-button").disabled = blocked;
+        el("export-message").textContent = blocked ? "Resolve the blocking checks before import" : "Ready to export";
+      }
+
+      function productRows(names, headers) {
+        return names.map((name) => headers.map((header) => {
+          if (header.toLocaleLowerCase().replace(/[^a-z0-9]/g, "") === "productservicename") return name;
+          if (header.toLocaleLowerCase().replace(/[^a-z0-9]/g, "") === "type") return "Non-inventory";
+          if (header.toLocaleLowerCase().replace(/[^a-z0-9]/g, "") === "incomeaccount") return "Sales of Product Income";
+          return "";
+        }));
+      }
+
+      function dateDisplay(date) {
+        if (!date) return "";
+        const month = String(date.getUTCMonth() + 1).padStart(2, "0");
+        const day = String(date.getUTCDate()).padStart(2, "0");
+        const year = String(date.getUTCFullYear()).slice(-2);
+        return month + "-" + day + "-" + year;
+      }
+
+      function renderSummary(result) {
+        const content = el("summary-content");
+        content.replaceChildren();
+        const metrics = document.createElement("div");
+        metrics.className = "summary-grid";
+        [
+          ["Source rows", result.rowCount],
+          ["Drug lines", result.drugLineCount],
+          ["Sales lines", result.sales.length],
+          ["Products (new)", result.newProducts.length],
+          ["NULL price rows", result.nullPriceRows],
+          ["New customers", result.newCustomers.length]
+        ].forEach(([label, value]) => {
+          const card = document.createElement("div");
+          card.className = "metric";
+          const title = document.createElement("div");
+          title.className = "metric-label";
+          title.textContent = label;
+          const figure = document.createElement("div");
+          figure.className = "metric-value";
+          figure.textContent = String(value);
+          card.append(title, figure);
+          metrics.appendChild(card);
+        });
+        content.appendChild(metrics);
+
+        addSummaryHeading(content, "Tie-out");
+        const tieRows = [
+          ["Drug-line Amount", formatMoney(result.sourceDrugCents), formatMoney(result.sheetDrugCents), formatMoney(result.drugDifference)],
+          ["Fee-line Amount", formatMoney(result.sourceFeeCents), formatMoney(result.sheetFeeCents), formatMoney(result.feeDifference)]
+        ];
+        renderSummaryTable(content, ["Check", "Source total", "Sheet total", "Difference"], tieRows);
+
+        addSummaryHeading(content, "SOP checks & flags");
+        const checks = [];
+        checks.push({ type: result.drugDifference === 0 ? "ok" : "fail", text: "Drug-line total matches numeric TotalPricePaid values: " + formatMoney(result.sheetDrugCents) + " vs " + formatMoney(result.sourceDrugCents) + "." });
+        checks.push({ type: result.feeDifference === 0 ? "ok" : "fail", text: "Fee-line total matches numeric DispensingFeePaid values: " + formatMoney(result.sheetFeeCents) + " vs " + formatMoney(result.sourceFeeCents) + "." });
+        checks.push({ type: result.drugLineCount === result.numericPriceRows ? "ok" : "fail", text: "Drug-line count matches numeric TotalPricePaid rows (" + result.drugLineCount + " vs " + result.numericPriceRows + ")." });
+        checks.push({ type: result.duplicates.length ? "fail" : "ok", text: result.duplicates.length ? "Duplicate Rx + DateFilled keys: " + result.duplicates.join(", ") + "." : "No duplicate Rx + DateFilled invoice numbers." });
+        checks.push({ type: result.invalidEntities.length ? "fail" : "ok", text: result.invalidEntities.length ? "Unmapped CoveredEntity value(s): " + result.invalidEntities.join(", ") + ". No class was guessed." : "Every sales line has a recognized class." });
+        if (result.nullPriceRows) checks.push({ type: "warn", text: result.nullPriceRows + " row(s) have NULL/blank TotalPricePaid and were left out of sales.", collapsible: true });
+        if (result.fpccMissingCount) checks.push({ type: "warn", text: result.fpccMissingCount + " FPCC/FPPC-named drug line(s) have a blank CoveredEntity tag. Half-month SQL pulls have previously missed FPCC tags present in the full-month pull; consider re-running when a tagged pull arrives." });
+        if (result.highFees.length) {
+          const warning = result.highFees.length + " fee(s) exceed $100 or 20% of their drug amount:";
+          checks.push({
+            type: "warn",
+            text: warning,
+            collapsible: true,
+            collapsibleLabel: warning,
+            collapsibleMessage: false,
+            tableId: "high-fee-record-table",
+            tableRows: result.highFees.map((item) => [
+              dateDisplay(item.date), item.invoiceNo, item.description, item.customer, formatMoney(item.feeCents), item.className
+            ])
+          });
+        }
+        if (result.newCustomers.length) checks.push({ type: "warn", text: "New customer(s) not found in the General Ledger: " + result.newCustomers.join(", ") + "." });
+        if (!state.files.gl) checks.push({ type: "warn", text: "No General Ledger uploaded; SQL customer spellings were retained without QBO matching." });
+        if (result.invalidPriceRows) checks.push({ type: "fail", text: result.invalidPriceRows + " non-empty TotalPricePaid value(s) are not numeric." });
+        if (result.invalidFeeRows) checks.push({ type: "fail", text: result.invalidFeeRows + " non-empty DispensingFeePaid value(s) are not numeric." });
+        if (result.errors.some((error) => error.includes("Product “") && (error.includes("contains a colon") || error.includes("exceeds 100 characters")))) {
+          checks.push({ type: "fail", text: "One or more product names contain “:” or exceed the 100-character QBO limit." });
+        }
+        if (result.errors.some((error) => error.includes("missing or invalid") || error.includes("is missing."))) {
+          checks.push({ type: "fail", text: "A required date, Rx number, customer, or drug name is missing or invalid." });
+        }
+        if (result.errors.length && !checks.some((check) => check.type === "fail")) {
+          checks.push({ type: "fail", text: result.errors.join(" ") });
+        }
+        const list = document.createElement("div");
+        list.className = "check-list";
+        const collapsibleTables = [];
+        checks.forEach((item) => {
+          if (item.collapsible) {
+            const line = document.createElement("details");
+            line.className = "check warn check-collapsible";
+            const header = document.createElement("summary");
+            header.className = "check-collapsible-header";
+            const icon = document.createElement("span");
+            icon.className = "check-icon";
+            icon.textContent = "▸";
+            const label = document.createElement("span");
+            label.textContent = item.collapsibleLabel || result.nullPriceRows + " row(s) with NULL/blank TotalPricePaid";
+            const detail = document.createElement("div");
+            detail.className = "check-collapsible-detail";
+            if (item.collapsibleMessage !== false) {
+              const message = document.createElement("div");
+              message.textContent = item.text;
+              detail.appendChild(message);
+            }
+            const tableContainer = document.createElement("div");
+            tableContainer.id = item.tableId || "null-price-record-table";
+            detail.appendChild(tableContainer);
+            const tableRows = item.tableRows || result.nullPriceRecords.map((record) => [
+              dateDisplay(record.date), record.invoiceNo, record.description, record.customer, "", record.className
+            ]);
+            collapsibleTables.push({ id: tableContainer.id, rows: tableRows });
+            line.addEventListener("toggle", () => {
+              icon.textContent = line.open ? "▾" : "▸";
+            });
+            header.append(icon, label);
+            line.append(header, detail);
+            list.appendChild(line);
+            return;
+          }
+          const line = document.createElement("div");
+          line.className = "check " + item.type;
+          const icon = document.createElement("span");
+          icon.className = "check-icon";
+          icon.textContent = item.type === "ok" ? "✓" : item.type === "warn" ? "!" : "×";
+          const text = document.createElement("span");
+          text.textContent = item.text;
+          line.append(icon, text);
+          list.appendChild(line);
+        });
+        content.appendChild(list);
+        collapsibleTables.forEach((table) => renderTable(table.id, saleHeaders, table.rows, "No matching records."));
+      }
+
+      function addSummaryHeading(container, text) {
+        const heading = document.createElement("h4");
+        heading.className = "summary-subhead";
+        heading.textContent = text;
+        container.appendChild(heading);
+      }
+
+      function renderSummaryTable(container, headers, rows) {
+        const wrap = document.createElement("div");
+        wrap.className = "table-wrap";
+        const table = document.createElement("table");
+        const head = document.createElement("thead");
+        const tr = document.createElement("tr");
+        headers.forEach((value) => {
+          const th = document.createElement("th");
+          th.textContent = value;
+          tr.appendChild(th);
+        });
+        head.appendChild(tr);
+        table.appendChild(head);
+        const body = document.createElement("tbody");
+        rows.forEach((row) => {
+          const rowElement = document.createElement("tr");
+          row.forEach((value) => {
+            const td = document.createElement("td");
+            td.textContent = value;
+            rowElement.appendChild(td);
+          });
+          body.appendChild(rowElement);
+        });
+        table.appendChild(body);
+        wrap.appendChild(table);
+        container.appendChild(wrap);
+      }
+
+      function selectTab(name) {
+        if (closeClassFilterMenu) closeClassFilterMenu();
+        document.querySelectorAll(".tab").forEach((tab) => tab.classList.toggle("active", tab.dataset.tab === name));
+        document.querySelectorAll(".tab-content").forEach((panel) => panel.classList.toggle("active", panel.id === "tab-" + name));
+        document.querySelectorAll(".sidebar-tab").forEach((tab) => {
+          const active = tab.dataset.sidebarTab === name;
+          tab.classList.toggle("active", active);
+          if (active) tab.setAttribute("aria-current", "page");
+          else tab.removeAttribute("aria-current");
+        });
+      }
+
+      function workbookFileName(result) {
+        const dates = result.sales.map((line) => line.date).filter(Boolean);
+        if (!dates.length) return "Trinity_Sales_Import.xlsx";
+        dates.sort((a, b) => a - b);
+        const first = dates[0];
+        const last = dates[dates.length - 1];
+        const firstMonth = monthNames[first.getUTCMonth()];
+        const dayRange = first.getUTCMonth() === last.getUTCMonth() && first.getUTCFullYear() === last.getUTCFullYear()
+          ? first.getUTCDate() + "-" + last.getUTCDate()
+          : first.getUTCDate() + "-" + monthNames[last.getUTCMonth()] + "_" + last.getUTCDate();
+        return "Trinity_Sales_" + firstMonth + "_" + dayRange + "_" + last.getUTCFullYear() + ".xlsx";
+      }
+
+      function createSheet(rows, headers) {
+        const sheet = XLSX.utils.aoa_to_sheet([headers].concat(rows));
+        headers.forEach((_, index) => {
+          const cell = sheet[XLSX.utils.encode_cell({ r: 0, c: index })];
+          if (cell) cell.s = { font: { bold: true }, fill: { patternType: "solid", fgColor: { rgb: "E8F4EE" } } };
+        });
+        sheet["!autofilter"] = { ref: XLSX.utils.encode_range({ s: { r: 0, c: 0 }, e: { r: Math.max(rows.length, 1), c: headers.length - 1 } }) };
+        return sheet;
+      }
+
+      async function downloadWorkbook() {
+        const result = state.result;
+        if (!result || result.errors.length) return;
+        const button = el("download-button");
+        button.disabled = true;
+        try {
+          if (typeof JSZip === "undefined") throw new Error("Workbook export support did not load. Check your internet connection and reload the page.");
+          const workbook = XLSX.utils.book_new();
+          const salesRows = result.sales.map((line) => [line.serial, line.invoiceNo, line.description, line.customer, centsToAmount(line.cents), line.className]);
+          const salesSheet = createSheet(salesRows, saleHeaders);
+          for (let rowIndex = 2; rowIndex <= salesRows.length + 1; rowIndex++) {
+            const dateCell = salesSheet["A" + rowIndex];
+            const invoiceCell = salesSheet["B" + rowIndex];
+            const amountCell = salesSheet["E" + rowIndex];
+            if (dateCell) dateCell.z = "mm-dd-yy";
+            if (invoiceCell) invoiceCell.t = "s";
+            if (amountCell) amountCell.z = "0.00";
+          }
+          const productsNew = createSheet(productRows(result.newProducts, result.templateColumnNames), result.templateColumnNames);
+          const productsAll = createSheet(productRows(result.products, result.templateColumnNames), result.templateColumnNames);
+          const summaryRows = buildSummaryRows(result);
+          const summarySheet = createSheet(summaryRows, ["Check", "Source total", "Sheet total", "Difference"]);
+          for (let rowIndex = 2; rowIndex <= 3; rowIndex++) {
+            for (let columnIndex = 1; columnIndex <= 3; columnIndex++) {
+              const cell = summarySheet[XLSX.utils.encode_cell({ r: rowIndex - 1, c: columnIndex })];
+              if (cell) cell.z = moneyFormat;
+            }
+          }
+          XLSX.utils.book_append_sheet(workbook, salesSheet, "Sales Sheet");
+          XLSX.utils.book_append_sheet(workbook, productsNew, "Products (new)");
+          XLSX.utils.book_append_sheet(workbook, productsAll, "Products (all)");
+
+          const zip = await JSZip.loadAsync(XLSX.write(workbook, { bookType: "xlsx", type: "array", cellStyles: true }));
+          const sheetPaths = Object.keys(zip.files).filter((path) => /^xl\/worksheets\/sheet\d+\.xml$/.test(path));
+          const views = '<sheetViews><sheetView workbookViewId="0"><pane ySplit="1" topLeftCell="A2" activePane="bottomLeft" state="frozen"/></sheetView></sheetViews>';
+          for (const path of sheetPaths) {
+            const file = zip.file(path);
+            if (!file) continue;
+            let xml = await file.async("string");
+            if (/<sheetViews\b/.test(xml)) {
+              xml = xml.replace(/<sheetViews\b[^>]*>[\s\S]*?<\/sheetViews>/, views);
+            } else if (/<dimension\b[^>]*\/>/.test(xml)) {
+              xml = xml.replace(/(<dimension\b[^>]*\/>)/, "$1" + views);
+            } else {
+              xml = xml.replace(/(<sheetFormatPr\b)/, views + "$1");
+            }
+            zip.file(path, xml);
+          }
+          const blob = await zip.generateAsync({
+            type: "blob",
+            mimeType: "application/vnd.openxmlformats-officedocument.spreadsheetml.sheet"
+          });
+          const url = URL.createObjectURL(blob);
+          const link = document.createElement("a");
+          link.href = url;
+          link.download = workbookFileName(result);
+          document.body.appendChild(link);
+          link.click();
+          link.remove();
+          setTimeout(() => URL.revokeObjectURL(url), 1000);
+          hideNotice("error-notice");
+        } catch (error) {
+          showNotice("error-notice", error && error.message ? error.message : "The Excel workbook could not be created.");
+        } finally {
+          button.disabled = false;
+        }
+      }
+
+      function buildSummaryRows(result) {
+        const rows = [
+          ["Drug-line Amount", centsToAmount(result.sourceDrugCents), centsToAmount(result.sheetDrugCents), centsToAmount(result.drugDifference)],
+          ["Fee-line Amount", centsToAmount(result.sourceFeeCents), centsToAmount(result.sheetFeeCents), centsToAmount(result.feeDifference)],
+          ["Source rows", String(result.rowCount), "", ""],
+          ["Drug lines", String(result.drugLineCount), "", ""],
+          ["NULL TotalPricePaid rows excluded", String(result.nullPriceRows), "", ""],
+          ["New products", String(result.newProducts.length), "", ""],
+          ["New customers", result.newCustomers.join("; "), "", ""],
+          ["Duplicate invoice keys", result.duplicates.join("; ") || "None", "", ""],
+          ["Unmapped CoveredEntity values", result.invalidEntities.join("; ") || "None", "", ""],
+          ["FPCC/FPPC names with blank CoveredEntity", String(result.fpccMissingCount), result.fpccMissingRows.join("; "), ""],
+          ["High fee flags", String(result.highFees.length), result.highFees.map((item) => "row " + item.row + " " + formatMoney(item.feeCents)).join("; "), ""],
+          ["Blocking issues", result.errors.join("; ") || "None", "", ""]
+        ];
+        return rows;
+      }
+
+      function resetApplication() {
+        if (closeClassFilterMenu) closeClassFilterMenu();
+        inputMap.forEach(([key, inputId, statusId]) => {
+          delete state.files[key];
+          el(inputId).value = "";
+          const status = el(statusId);
+          status.classList.remove("ready");
+          status.lastElementChild.textContent = "No file selected";
+        });
+        state.result = null;
+        el("process-button").disabled = true;
+        el("results").classList.remove("visible");
+        hideNotice("error-notice");
+        hideNotice("info-notice");
+      }
+    })();
+  </script>
+</body>
+</html>
