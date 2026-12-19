@@ -1,0 +1,447 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <meta name="theme-color" content="#123c35">
+  <title>Wells Pharmacy Sales Import</title>
+  <script src="https://cdn.jsdelivr.net/npm/xlsx-js-style@1.2.0/dist/xlsx.bundle.js"></script>
+  <style>
+    :root { color-scheme: light; --ink:#1c302c; --muted:#64736e; --line:#dce5e1; --surface:#fff; --canvas:#f3f6f4; --green:#176b55; --green-dark:#123c35; --green-pale:#e8f4ee; --amber:#8b5a00; --amber-pale:#fff4d9; --red:#a52b2b; --red-pale:#fff0ef; --shadow:0 12px 30px rgba(27,52,45,.06); font-family:"Segoe UI",Arial,sans-serif; }
+    * { box-sizing:border-box; }
+    body { margin:0; background:var(--canvas); color:var(--ink); }
+    button,input { font:inherit; }
+    .topbar { background:var(--green-dark); color:white; padding:21px 28px; }
+    .topbar-inner { width:min(1880px,calc(100% - 56px)); margin:0 auto; display:flex; justify-content:space-between; align-items:center; }
+    .brand { display:flex; align-items:center; gap:13px; }
+    .brand-mark { width:39px; height:39px; display:grid; place-items:center; border:1px solid rgba(255,255,255,.35); border-radius:12px; color:#b7e5ce; font-weight:800; }
+    h1 { margin:0; font-size:19px; }
+    .brand-subtitle { color:#c3d6d0; font-size:12px; margin-top:3px; }
+    .app-layout { width:min(1920px,100%); margin:0 auto; padding:18px 28px 40px; display:grid; grid-template-columns:220px minmax(0,1fr); align-items:start; gap:22px; }
+    .sidebar { position:sticky; top:18px; display:flex; flex-direction:column; gap:4px; padding:13px 10px; background:var(--surface); border:1px solid var(--line); border-radius:12px; box-shadow:var(--shadow); }
+    .sidebar-link { display:flex; align-items:center; width:100%; padding:10px; border:0; border-radius:8px; background:transparent; color:#53645e; font-size:12px; font-weight:650; text-align:left; text-decoration:none; cursor:pointer; }
+    .sidebar-link:hover { background:#f3f8f5; color:var(--green-dark); }
+    .sidebar-link.active { background:var(--green-pale); color:var(--green); }
+    main { width:100%; min-width:0; }
+    .intro { display:flex; justify-content:space-between; gap:24px; align-items:end; margin-bottom:22px; }
+    .eyebrow { color:var(--green); font-size:11px; font-weight:800; letter-spacing:.12em; text-transform:uppercase; }
+    h2 { font-size:25px; margin:7px 0 6px; }
+    .intro p { color:var(--muted); font-size:14px; margin:0; max-width:720px; line-height:1.55; }
+    .company-tag { color:var(--green-dark); background:var(--green-pale); border:1px solid #d5e9dd; padding:9px 12px; border-radius:8px; font-size:12px; font-weight:650; white-space:nowrap; }
+    .panel { background:var(--surface); border:1px solid var(--line); border-radius:13px; box-shadow:var(--shadow); }
+    .upload-panel { padding:14px 16px; }
+    .section-heading { display:flex; justify-content:space-between; gap:18px; align-items:baseline; margin-bottom:10px; }
+    .section-heading h3 { margin:0; font-size:16px; }
+    .section-heading p { margin:0; color:var(--muted); font-size:12px; }
+    .upload-grid { display:grid; grid-template-columns:repeat(2,minmax(0,1fr)); gap:9px; }
+    .upload-card { position:relative; border:1px solid var(--line); border-radius:10px; padding:10px 12px; }
+    .upload-card input { position:absolute; inset:0; width:100%; height:100%; opacity:0; cursor:pointer; }
+    .upload-top { display:flex; justify-content:space-between; align-items:center; gap:12px; }
+    .upload-title { font-size:13px; font-weight:700; }
+    .required,.recommended { font-size:10px; font-weight:750; text-transform:uppercase; }
+    .required { color:var(--red); } .recommended { color:var(--muted); }
+    .upload-help { font-size:11px; line-height:1.35; color:var(--muted); margin:5px 0 7px; }
+    .file-status { display:flex; align-items:center; gap:7px; color:var(--muted); font-size:11px; }
+    .status-dot { width:7px; height:7px; border-radius:50%; background:#aab7b2; }
+    .file-status.ready { color:var(--green); font-weight:650; } .file-status.ready .status-dot { background:#28a16d; }
+    .controls { display:flex; justify-content:space-between; align-items:center; gap:12px; margin-top:10px; }
+    .control-note { color:var(--muted); font-size:11px; }
+    .button-row { display:flex; gap:9px; } .button { border:1px solid transparent; border-radius:8px; padding:10px 15px; font-size:12px; font-weight:700; cursor:pointer; }
+    .button:disabled { opacity:.48; cursor:not-allowed; } .button-primary { background:var(--green); color:white; }
+    .button-secondary { border-color:var(--line); color:var(--ink); background:white; }
+    .notice { margin-top:14px; padding:11px 13px; border-radius:8px; font-size:12px; line-height:1.5; display:none; }
+    .notice.visible { display:block; } .notice.error { background:var(--red-pale); color:#7a2020; border:1px solid #f0c9c6; } .notice.info { background:#eef4fa; color:#38536a; border:1px solid #d8e5f0; }
+    .results { margin-top:20px; display:none; } .results.visible { display:block; }
+    .results-head { padding:18px 20px; display:flex; justify-content:space-between; gap:16px; align-items:center; }
+    .status-badge { border-radius:99px; padding:5px 9px; font-size:10px; font-weight:800; text-transform:uppercase; } .status-badge.pass { color:#176b55; background:var(--green-pale); } .status-badge.warn { color:var(--amber); background:var(--amber-pale); } .status-badge.fail { color:var(--red); background:var(--red-pale); }
+    .tabs { display:flex; gap:2px; padding:0 18px; border-top:1px solid var(--line); border-bottom:1px solid var(--line); overflow-x:auto; }
+    .tab { border:0; background:transparent; padding:13px 12px; color:var(--muted); font-size:13px; cursor:pointer; border-bottom:2px solid transparent; } .tab.active { color:var(--green); border-bottom-color:var(--green); }
+    .tab-content { display:none; } .tab-content.active { display:block; }
+    .table-wrap { overflow:auto; max-height:68vh; } table { border-collapse:collapse; width:100%; font-size:13px; } th,td { padding:11px 13px; text-align:left; border-bottom:1px solid #edf1ef; white-space:nowrap; } th { position:sticky; top:0; background:#f8faf9; color:#53645e; }
+    .summary { padding:18px 20px; } .summary h3 { margin:16px 0 8px; font-size:14px; }
+    .summary-grid { display:grid; grid-template-columns:repeat(3,minmax(0,1fr)); gap:10px; margin-bottom:18px; }
+    .metric { padding:12px; background:#f7faf8; border:1px solid #e8efeb; border-radius:8px; }
+    .metric-label { color:var(--muted); font-size:10px; text-transform:uppercase; letter-spacing:.07em; font-weight:750; }
+    .metric-value { font-size:19px; font-weight:750; margin-top:5px; font-variant-numeric:tabular-nums; }
+    .summary-subhead { font-size:14px; margin:17px 0 8px; }
+    .summary-table-wrap { overflow:auto; }
+    .check-list { display:grid; gap:7px; }
+    .check { display:flex; align-items:flex-start; gap:9px; padding:8px 10px; background:#fafcfb; border:1px solid #edf1ef; border-radius:7px; font-size:11px; line-height:1.45; }
+    .check-icon { font-weight:850; width:13px; flex:0 0 13px; }
+    .check.ok .check-icon { color:var(--green); } .check.warn .check-icon { color:var(--amber); } .check.fail .check-icon { color:var(--red); }
+    .check-details { margin-left:22px; margin-top:5px; }
+    .check-collapsible { display:block; padding:0; }
+    .check-collapsible summary { display:flex; align-items:flex-start; gap:9px; padding:8px 10px; cursor:pointer; list-style:none; }
+    .check-collapsible summary::-webkit-details-marker { display:none; }
+    .warning-chevron { width:13px; flex:0 0 13px; color:var(--amber); font-weight:850; }
+    .check-collapsible-detail { padding:0 10px 8px 32px; }
+    .warning-table-tools { display:flex; align-items:center; justify-content:space-between; gap:8px; margin-bottom:8px; }
+    .warning-table-search { width:min(280px,100%); padding:8px 9px; border:1px solid var(--line); border-radius:6px; color:var(--ink); font:inherit; font-size:12px; }
+    .warning-pagination { display:flex; align-items:center; justify-content:flex-end; gap:8px; margin-top:8px; color:var(--muted); font-size:11px; }
+    .warning-page-button { border:1px solid var(--line); border-radius:6px; background:white; color:var(--ink); padding:6px 9px; cursor:pointer; font-size:11px; }
+    .warning-page-button:disabled { opacity:.45; cursor:not-allowed; }
+    .review-block { display:grid; gap:7px; }
+    .review-item { padding:8px 10px; background:#fafcfb; border:1px solid #edf1ef; border-radius:7px; font-size:11px; line-height:1.45; }
+    .review-item.warn { background:var(--amber-pale); border-color:#edddb1; }
+    .footnote { text-align:center; color:#84918b; font-size:10px; margin-top:16px; }
+    @media(max-width:950px) { .app-layout { grid-template-columns:1fr; } .sidebar { position:static; flex-direction:row; } .sidebar-link { width:auto; } .summary-grid { grid-template-columns:repeat(2,minmax(0,1fr)); } }
+    @media(max-width:700px) { .topbar-inner { width:calc(100% - 26px); } .app-layout { padding:10px 13px 26px; } .intro { flex-direction:column; align-items:flex-start; } .upload-grid { grid-template-columns:1fr; } .summary-grid { grid-template-columns:repeat(2,minmax(0,1fr)); } }
+  </style>
+</head>
+<body>
+  <header class="topbar"><div class="topbar-inner"><div class="brand"><div class="brand-mark">W</div><div><h1>Wells Pharmacy Sales Import</h1><div class="brand-subtitle">Sales &amp; product workbook preparation</div></div></div></div></header>
+  <div class="app-layout">
+    <aside class="sidebar" aria-label="Application navigation">
+      <a class="sidebar-link" href="index.html">Trinity Sales</a>
+      <a class="sidebar-link active" href="Wells%20Pharmacy%20Sales.html" aria-current="page">Wells Pharmacy Sales</a>
+    </aside>
+    <main>
+      <section class="intro"><div><div class="eyebrow">GATP Solutions · SOP 2</div><h2>Prepare a Wells QBO import workbook</h2><p>Upload the Wells prescription export and QBO reference files. Review the Wells sales lines, new products, and SOP checks before downloading the Excel workbook.</p></div><div class="company-tag">Well Pharmacy</div></section>
+      <section class="panel upload-panel">
+        <div class="section-heading"><h3>1. Add your source files</h3><p>Excel and CSV files supported · no data is uploaded</p></div>
+        <div class="upload-grid">
+          <label class="upload-card"><input id="sql-file" type="file" accept=".xlsx,.xls,.xlsm,.csv"><div class="upload-top"><span class="upload-title">Wells SQL export</span><span class="required">Required</span></div><p class="upload-help">One row per filled prescription. The worksheet is usually named Wells.</p><div class="file-status" id="sql-status"><span class="status-dot"></span><span>No file selected</span></div></label>
+          <label class="upload-card"><input id="products-file" type="file" accept=".xlsx,.xls,.xlsm,.csv"><div class="upload-top"><span class="upload-title">QBO Products &amp; Services</span><span class="required">Required</span></div><p class="upload-help">Existing Wells products and income accounts.</p><div class="file-status" id="products-status"><span class="status-dot"></span><span>No file selected</span></div></label>
+          <label class="upload-card"><input id="gl-file" type="file" accept=".xlsx,.xls,.xlsm,.csv"><div class="upload-top"><span class="upload-title">Latest Wells QBO General Ledger</span><span class="recommended">Recommended</span></div><p class="upload-help">Wells report format supported. Uses only the table’s Name column for customer matching.</p><div class="file-status" id="gl-status"><span class="status-dot"></span><span>No file selected</span></div></label>
+          <label class="upload-card"><input id="template-file" type="file" accept=".xlsx,.xls,.xlsm"><div class="upload-top"><span class="upload-title">Product import template</span><span class="required">Required</span></div><p class="upload-help">The Wells product import template with the 13 required columns.</p><div class="file-status" id="template-status"><span class="status-dot"></span><span>No file selected</span></div></label>
+        </div>
+        <div class="controls"><div class="control-note">The Wells SQL worksheet is selected automatically when present.</div><div class="button-row"><button class="button button-primary" id="process-button" disabled>Process files</button><button class="button button-secondary" id="reset-button">Clear</button></div></div>
+        <div class="notice error" id="error-notice"></div><div class="notice info" id="info-notice"></div>
+      </section>
+      <section class="panel results" id="results">
+        <div class="results-head"><div><h3 style="margin:0">2. Review results</h3><span class="status-badge" id="overall-badge"></span></div><button class="button button-primary" id="download-button" disabled>Download Excel workbook</button></div>
+        <nav class="tabs"><button class="tab active" data-tab="sales">Wells Sales</button><button class="tab" data-tab="new-products">Wells Products (new)</button><button class="tab" data-tab="all-products">Wells Products (all)</button><button class="tab" data-tab="summary">Summary</button></nav>
+        <div class="tab-content active" id="tab-sales"><div id="sales-table"></div></div><div class="tab-content" id="tab-new-products"><div id="new-products-table"></div></div><div class="tab-content" id="tab-all-products"><div id="all-products-table"></div></div><div class="tab-content" id="tab-summary"><div class="summary" id="summary-content"></div></div>
+      </section>
+      <div class="footnote">Wells Sales Import · Processing stays on this device.</div>
+    </main>
+  </div>
+  <script>
+  (function(){
+    "use strict";
+    const state={files:{},result:null};
+    const el=id=>document.getElementById(id);
+    const inputs=[["sql","sql-file","sql-status"],["products","products-file","products-status"],["gl","gl-file","gl-status"],["template","template-file","template-status"]];
+    const productHeaders=["Product/Service Name","Sales Description","SKU","Type","Sales Price / Rate","Income Account","Purchase Description","Purchase Cost","Expense Account","Quantity on Hand","Reorder Point","Inventory Asset Account","Quantity as-of Date"];
+    const saleHeaders=["DateFilled","Invoice No.","Description","Customer","Amount","Class"];
+    const isMissing=v=>v===null||v===undefined||(typeof v==="string"&&(!v.trim()||v.trim().toUpperCase()==="NULL"));
+    const clean=v=>isMissing(v)?"":String(v).trim();
+    const roundCents=v=>Math.round((v+Number.EPSILON)*100);
+    const money=cents=>new Intl.NumberFormat("en-US",{style:"currency",currency:"USD"}).format(cents/100);
+
+    inputs.forEach(([key,inputId,statusId])=>{
+      el(inputId).addEventListener("change",e=>{
+        const file=e.target.files&&e.target.files[0]; if(file)state.files[key]=file;else delete state.files[key];
+        const status=el(statusId);status.classList.toggle("ready",!!file);status.lastElementChild.textContent=file?file.name:"No file selected";
+        el("process-button").disabled=!(state.files.sql&&state.files.products&&state.files.template);hide("error-notice");hide("info-notice");
+      });
+    });
+    el("process-button").addEventListener("click",processFiles);el("reset-button").addEventListener("click",reset);
+    document.querySelectorAll(".tab").forEach(b=>b.addEventListener("click",()=>{
+      document.querySelectorAll(".tab").forEach(x=>x.classList.toggle("active",x===b));
+      document.querySelectorAll(".tab-content").forEach(p=>p.classList.toggle("active",p.id==="tab-"+b.dataset.tab));
+    }));
+    function hide(id){el(id).classList.remove("visible");el(id).textContent=""}
+    function show(id,text){el(id).textContent=text;el(id).classList.add("visible")}
+
+    function readBook(file){return file.arrayBuffer().then(b=>XLSX.read(b,{type:"array",cellDates:false,raw:true}))}
+    function sheetRows(book,preferred){
+      const name=preferred&&book.SheetNames.find(n=>n.toLowerCase().includes(preferred))||book.SheetNames[0];
+      return {name,rows:XLSX.utils.sheet_to_json(book.Sheets[name],{header:1,raw:true,defval:null,blankrows:false})};
+    }
+    function parseNumber(v){
+      if(isMissing(v))return null;if(typeof v==="number")return Number.isFinite(v)?v:null;
+      const neg=/^\(.*\)$/.test(String(v).trim());const s=String(v).trim().replace(/[,$\s]/g,"").replace(/^\((.*)\)$/,"$1");
+      if(!s||!/^[-+]?(?:\d+(?:\.\d*)?|\.\d+)$/.test(s))return null;const n=Number(s)*(neg?-1:1);return Number.isFinite(n)?n:null;
+    }
+    function parseDate(v){
+      if(isMissing(v))return null;
+      if(v instanceof Date&&!isNaN(v))return new Date(Date.UTC(v.getFullYear(),v.getMonth(),v.getDate()));
+      if(typeof v==="number"&&Number.isFinite(v)){const d=new Date(Date.UTC(1899,11,30)+Math.floor(v)*86400000);return isNaN(d)?null:d}
+      let m=String(v).trim().match(/^(\d{4})[-/.](\d{1,2})[-/.](\d{1,2})/);if(m)return validDate(+m[1],+m[2]-1,+m[3]);
+      m=String(v).trim().match(/^(\d{1,2})[-/.](\d{1,2})[-/.](\d{2,4})/);if(m){let y=+m[3];if(y<100)y+=y>=70?1900:2000;return validDate(y,+m[1]-1,+m[2])}
+      const d=new Date(v);return isNaN(d)?null:new Date(Date.UTC(d.getFullYear(),d.getMonth(),d.getDate()));
+    }
+    function validDate(y,m,d){const x=new Date(Date.UTC(y,m,d));return x.getUTCFullYear()===y&&x.getUTCMonth()===m&&x.getUTCDate()===d?x:null}
+    function serial(d){return d?Math.round((Date.UTC(d.getUTCFullYear(),d.getUTCMonth(),d.getUTCDate())-Date.UTC(1899,11,30))/86400000):null}
+    function dateText(d){if(!d)return "";const mm=String(d.getUTCMonth()+1).padStart(2,"0"),dd=String(d.getUTCDate()).padStart(2,"0"),yy=String(d.getUTCFullYear()).slice(-2);return mm+"-"+dd+"-"+yy}
+
+    function headerIndex(rows,names,max){
+      const accepted=names.map(normalizeHeader);for(let i=0;i<Math.min(rows.length,max||15);i++)for(let j=0;j<(rows[i]||[]).length;j++){const v=normalizeHeader(clean(rows[i][j]));if(accepted.includes(v))return{row:i,column:j}}
+      return null;
+    }
+    function normalizeHeader(v){return clean(v).toLowerCase().replace(/[^a-z0-9]/g,"")}
+    function findTemplate(rows){
+      const h=headerIndex(rows,["productservicename"],12);if(!h)return null;
+      const found=(rows[h.row]||[]).slice(0,13).map(clean);
+      if(found.length!==13||found.some(v=>!v))return null;
+      return found;
+    }
+    function normalizeName(v){return clean(v).toLowerCase().replace(/[^\p{L}\p{N}]/gu,"")}
+    function collectProducts(rows){
+      const h=headerIndex(rows,["productservicename","productservice","name"],15);if(!h)throw new Error("Could not find a Product/Service Name or Name column in the Wells QBO product export.");
+      const incomeCandidates=["incomeaccount","salesincomeaccount","account"];
+      let incomeCol=null;
+      for(let j=0;j<(rows[h.row]||[]).length;j++){const n=normalizeHeader(clean(rows[h.row][j]));if(incomeCandidates.includes(n)){incomeCol=j;break}}
+      const map=new Map();
+      rows.slice(h.row+1).forEach(r=>{const name=clean(r[h.column]);if(name)map.set(normalizeName(name),clean(incomeCol===null?"":r[incomeCol]))});
+      return map;
+    }
+    function collectGL(rows){
+      let headerRow=-1,nameColumn=-1,dateColumn=-1;
+      for(let i=0;i<Math.min(rows.length,30);i++){
+        const row=rows[i]||[];
+        let foundName=-1,foundDate=-1;
+        for(let j=0;j<row.length;j++){
+          const key=normalizeHeader(clean(row[j]));
+          if(key==="name")foundName=j;
+          if(key==="transactiondate")foundDate=j;
+        }
+        if(foundName>=0){
+          headerRow=i;nameColumn=foundName;
+          dateColumn=foundDate>=0?foundDate:-1;
+          break;
+        }
+      }
+      if(headerRow<0||nameColumn<0)throw new Error("Could not find the Name column in the Wells General Ledger export.");
+      const names=[];
+      const seen=new Set();
+      rows.slice(headerRow+1).forEach(r=>{
+        const row=r||[];
+        if(dateColumn>=0&&isMissing(row[dateColumn]))return;
+        const name=clean(row[nameColumn]);
+        if(!name)return;
+        const key=normalizeName(name);
+        if(key&&!seen.has(key)){seen.add(key);names.push(name)}
+      });
+      return names;
+    }
+
+    async function processFiles(){
+      el("process-button").disabled=true;el("process-button").textContent="Processing…";hide("error-notice");hide("info-notice");
+      try{
+        if(typeof XLSX==="undefined")throw new Error("Excel support did not load.");
+        const [sqlBook,productsBook,templateBook,glBook]=await Promise.all([readBook(state.files.sql),readBook(state.files.products),readBook(state.files.template),state.files.gl?readBook(state.files.gl):Promise.resolve(null)]);
+        const sql=sheetRows(sqlBook,"wells");const template=sheetRows(templateBook).rows;const templateFound=findTemplate(template);if(!templateFound)throw new Error("Could not find the complete 13-column product header row in the Wells product template.");
+        for(let i=0;i<productHeaders.length;i++){if(normalizeHeader(templateFound[i])!==normalizeHeader(productHeaders[i]))throw new Error("The Wells product template column order does not match SOP 2.")}
+        const productRows=sheetRows(productsBook).rows;const qboProducts=collectProducts(productRows);const glNames=glBook?collectGL(sheetRows(glBook).rows):[];
+        const start=findSqlStart(sql.rows);const result=processSql(sql.rows,start,qboProducts,glNames,templateFound);
+        result.sheetName=sql.name;state.result=result;render(result);el("results").classList.add("visible");
+        show("info-notice","Processed Wells worksheet “"+sql.name+"”. "+(glNames.length?"Customer spellings were matched against the General Ledger.":"No General Ledger supplied; customer names remain as written."));
+        el("download-button").disabled=false;
+      }catch(e){state.result=null;el("results").classList.remove("visible");show("error-notice",e&&e.message?e.message:"The Wells files could not be processed")}
+      finally{el("process-button").disabled=!(state.files.sql&&state.files.products&&state.files.template);el("process-button").textContent="Process files"}
+    }
+    function findSqlStart(rows){
+      for(let i=0;i<Math.min(rows.length,15);i++){if((rows[i]||[]).some(v=>normalizeHeader(clean(v))==="filldate"))return i+1}
+      for(let i=0;i<rows.length;i++){if(parseDate((rows[i]||[])[0])&&(clean((rows[i]||[])[1])||clean((rows[i]||[])[2])))return i}
+      throw new Error("Could not locate Wells SQL data. Expected FillDate in column A.");
+    }
+    function processSql(rows,start,qboProducts,glNames){
+      const glMap=new Map();glNames.forEach(n=>{const k=normalizeName(n);if(k&&!glMap.has(k))glMap.set(k,n)});
+      const sales=[],productsMap=new Map(),newCustomers=new Set(),nearMatches=new Set(),invalidEntities=new Set(),highFees=[],fpccNull=[],duplicates=new Map(),errors=[];
+      let drugCents=0,feeCents=0,drugCount=0,numericPriceRows=0,nullPriceRows=0,sourceDrugCents=0,sourceFeeCents=0,rowCount=0,duplicateCount=0;
+      for(let i=start;i<rows.length;i++){
+        const r=rows[i]||[];if(r.every(isMissing))continue;rowCount++;
+        const date=parseDate(r[0]),rx=clean(r[1]),drug=clean(r[2]),customerRaw=normalizeName(clean(r[5]))==="cash"||clean(r[5])===""?"Cash":clean(r[5]),fee=parseNumber(r[14]),entity=clean(r[19]),total=parseNumber(r[20]);
+        if(isMissing(r[20]))nullPriceRows++;
+        if(!date)errors.push("SQL row "+(i+1)+": FillDate is missing or invalid.");
+        if(!rx)errors.push("SQL row "+(i+1)+": Rxnumber is missing.");
+        const key=(date?date.toISOString().slice(0,10):"invalid")+"|"+rx;if(rx)duplicates.set(key,(duplicates.get(key)||0)+1);
+        let className="";
+        if(!entity||entity.toLowerCase()==="null")className="Consolidated:Non 340B";
+        else if(entity.toLowerCase()==="fpcc")className="Consolidated:FPCC";
+        else if(entity.toLowerCase()==="sagebrush")className="Consolidated:Sagebrush Health";
+        else {invalidEntities.add(entity);errors.push("SQL row "+(i+1)+": unsupported CoveredEntity “"+entity+"”.");continue}
+
+        let customer=customerRaw==="Cash"?"Cash":(glMap.get(normalizeName(customerRaw))||customerRaw);
+        if(customerRaw!=="Cash"&&!glMap.has(normalizeName(customerRaw)))newCustomers.add(customerRaw);
+        if(customerRaw!=="Cash"&&glNames.length){const near=findNearMatch(customerRaw,glNames);if(near)nearMatches.add(customerRaw+" -> "+near)}
+        const serialNo=serial(date),invoice=rx+(serialNo===null?"":String(serialNo));
+
+        if(total!==null){
+          sourceDrugCents+=roundCents(total);numericPriceRows++;if(drug)aggregateProduct(productsMap,drug,entity);drugCount++;const cents=roundCents(total);
+          sales.push({date,invoice,description:drug,customer,amount:money(cents),cents,className,sortSerial:serialNo,source:i,type:"drug"});drugCents+=cents;
+        }else if(!isMissing(r[20])&&parseNumber(r[20])===null)errors.push("SQL row "+(i+1)+": Total is not numeric.");
+
+        if(fee!==null&&fee!==0){
+          sourceFeeCents+=roundCents(fee);const cents=roundCents(fee);
+          sales.push({date,invoice,description:"Fees",customer,amount:money(cents),cents,className,sortSerial:serialNo,source:i,type:"fee"});feeCents+=cents;
+          if(fee>100||(total!==null&&total>0&&fee>total*.2))highFees.push({date,rx,invoice,drug:drug||"(unnamed)",customer,feeCents:cents,fee:money(cents),totalCents:total!==null?roundCents(total):null,total:total!==null?money(roundCents(total)):""});
+        }else if(!isMissing(r[14])&&parseNumber(r[14])===null)errors.push("SQL row "+(i+1)+": FeePaid is not numeric.");
+      }
+      const duplicateKeys=[];duplicates.forEach((count,key)=>{if(count>1){duplicateCount+=count-1;duplicateKeys.push(key.replace("|"," / ")+" ("+count+" rows)");errors.push("Duplicate Rx + FillDate key: "+key.replace("|"," / ")+" ("+count+" rows).")}});
+
+      const products=[];const wrongProductTableRows=[];
+      productsMap.forEach((v,name)=>{
+        const rawEntities=v.entities.map(x=>clean(x));const entities=rawEntities.map(x=>x.toLowerCase());
+        const allFpcc=entities.length>0&&entities.every(x=>x==="fpcc");const allNull=entities.length>0&&entities.every(x=>!x||x==="null");
+        let income=allFpcc?"Sales - FPCC":allNull?"Sales - Non 340B":/fpcc|fppc/i.test(name)?"Sales - FPCC":"Sales - Non 340B";
+        const mixed=!allFpcc&&!allNull;if(mixed)fpccNull.push(name+" (mixed CoveredEntity)");
+        const existing=!!qboProducts.has(normalizeName(name));const existingIncome=existing?clean(qboProducts.get(normalizeName(name))):"";const wrong=existing&&normalizeHeader(existingIncome)&&normalizeHeader(existingIncome)!==normalizeHeader(income);
+        if(wrong){
+          const uniqueEntities=[];rawEntities.forEach(entity=>{const key=normalizeName(entity||"(blank)");if(!uniqueEntities.some(x=>normalizeName(x||"(blank)")===key))uniqueEntities.push(entity)});
+          (uniqueEntities.length?uniqueEntities:[""]).forEach(entity=>wrongProductTableRows.push([v.name,entity,existingIncome, income]));
+        }
+        products.push({name,income,existing,wrong,mixed,currentIncome:existingIncome,row:[name,"","", "Non-inventory","",income,"","","","","","",""]});
+      });
+      if(fpccNull.length)fpccNull.forEach(n=>{});
+
+      const fpccNamedNull=[];for(let i=start;i<rows.length;i++){const r=rows[i]||[];if(r.every(isMissing))continue;const drug=clean(r[2]),entity=clean(r[19]);if(drug&&/fpcc|fppc/i.test(drug)&&(!entity||entity.toLowerCase()==="null"))fpccNamedNull.push(drug)}
+      sales.sort((a,b)=>((a.sortSerial||Number.MAX_SAFE_INTEGER)-(b.sortSerial||Number.MAX_SAFE_INTEGER))||a.invoice.localeCompare(b.invoice)||a.source-b.source||(a.type==="drug"?-1:b.type==="drug"?1:0));
+      const newProducts=products.filter(p=>!p.existing).map(p=>p.row),allProducts=products.map(p=>p.row);
+      const drugDiff=sourceDrugCents-drugCents,feeDiff=sourceFeeCents-feeCents;if(drugDiff!==0)errors.push("Drug line tie-out differs by "+money(drugDiff)+".");if(feeDiff!==0)errors.push("Fee line tie-out differs by "+money(feeDiff)+".");
+      return {sales,products,newProducts,allProducts,newCustomers:Array.from(newCustomers).sort(),nearMatches:Array.from(nearMatches).sort(),highFees,fpccNamedNull:Array.from(new Set(fpccNamedNull.map(normalizeName))).map(k=>fpccNamedNull.find(n=>normalizeName(n)===k)||k),mixedRows:products.filter(p=>p.mixed).map(p=>p.name),mixedProducts:products.filter(p=>p.mixed).map(p=>({name:p.name,income:p.income})),wrongProducts:products.filter(p=>p.wrong).map(p=>p.name+" (expected "+p.income+")"),wrongProductDetails:products.filter(p=>p.wrong).map(p=>({name:p.name,currentIncome:p.currentIncome,expectedIncome:p.income})),wrongProductTableRows,invalidEntities:Array.from(invalidEntities),duplicates:duplicateCount,duplicateKeys,errors,drugCount,numericPriceRows,nullPriceRows,sourceDrugCents,drugCents,sourceFeeCents,feeCents,drugDiff,feeDiff,rowCount};
+    }
+    function aggregateProduct(map,name,entity){const k=normalizeName(name);if(!map.has(k))map.set(k,{name,entities:[]});const x=map.get(k);x.entities.push(clean(entity))}
+
+    function findNearMatch(name,names){
+      const a=normalizeName(name);let best=null,bestScore=1;
+      names.forEach(n=>{const b=normalizeName(n);if(!b)return;const d=levenshtein(a,b),score=1-d/Math.max(a.length,b.length);if(score>bestScore&&(d<=2||score>=.82)){best=n;bestScore=score}});
+      return best;
+    }
+    function levenshtein(a,b){const m=Array.from({length:b.length+1},(_,i)=>i),n=Array.from({length:a.length+1},(_,i)=>i);for(let i=1;i<=b.length;i++){n[0]=i;for(let j=1;j<=a.length;j++)n[j]=Math.min(n[j-1]+1,n[j]+1,m[j-1]+(a[j-1]===b[i-1]?0:1));for(let j=0;j<=a.length;j++)m[j]=n[j]}return n[a.length]}
+
+    function render(result){
+      renderTable("sales-table",saleHeaders,result.sales.map(s=>[dateText(s.date),s.invoice,s.description,s.customer,s.amount,s.className]));
+      renderTable("new-products-table",productHeaders,result.newProducts);renderTable("all-products-table",productHeaders,result.allProducts);
+      renderSummary(result);
+    }
+    function renderSummary(result){
+      const content=el("summary-content");content.replaceChildren();
+      const metrics=document.createElement("div");metrics.className="summary-grid";
+      [["Source Rows",result.rowCount],["Drug Lines",result.drugCount],["Sales Lines",result.sales.length],["Products (New)",result.newProducts.length],["NULL Price Rows",result.nullPriceRows],["New Customers",result.newCustomers.length]].forEach(([label,value])=>{
+        const card=document.createElement("div");card.className="metric";
+        const title=document.createElement("div");title.className="metric-label";title.textContent=label;
+        const figure=document.createElement("div");figure.className="metric-value";figure.textContent=String(value);
+        card.append(title,figure);metrics.appendChild(card);
+      });content.appendChild(metrics);
+      addSummaryHeading(content,"Tie-out");
+      renderSummaryTable(content,["Check","Source total","Sheet total","Difference"],[
+        ["Drug-line Amount",money(result.sourceDrugCents),money(result.drugCents),money(result.drugDiff)],
+        ["Fee-line Amount",money(result.sourceFeeCents),money(result.feeCents),money(result.feeDiff)]
+      ]);
+      addSummaryHeading(content,"SOP checks & flags");
+      const checks=[];
+      checks.push({type:result.drugDiff===0?"ok":"fail",text:"Drug-line Total: "+(result.drugDiff===0?"PASS - ":"FAIL - ")+"source "+money(result.sourceDrugCents)+" equals generated drug lines "+money(result.drugCents)+"."});
+      checks.push({type:result.feeDiff===0?"ok":"fail",text:"Fee-line Total: "+(result.feeDiff===0?"PASS - ":"FAIL - ")+"source "+money(result.sourceFeeCents)+" equals generated fee lines "+money(result.feeCents)+"."});
+      checks.push({type:result.drugCount===result.numericPriceRows?"ok":"fail",text:"Drug-line Count: "+(result.drugCount===result.numericPriceRows?"PASS - ":"FAIL - ")+"generated "+result.drugCount+" equals SQL numeric Total rows "+result.numericPriceRows+"."});
+      checks.push({type:result.duplicates?"fail":"ok",text:result.duplicates?"FAIL - Duplicate Rxnumber + FillDate keys: "+(result.duplicateKeys||[]).join(", ")+".":"PASS - No duplicate Rxnumber + FillDate keys."});
+      checks.push({type:result.newCustomers.length?"warn":"ok",text:result.newCustomers.length?"WARNING - "+result.newCustomers.length+" unmatched customer(s) are listed as new customers.":"PASS - All matched customers are existing QBO names or Cash.",collapsible:!!result.newCustomers.length,tableHeaders:["Plan1Name (SQL Column F)","Customer Status"],tableRows:result.newCustomers.map(x=>[x,"New Customer"])});
+      checks.push({type:result.invalidEntities.length?"fail":"ok",text:result.invalidEntities.length?"FAIL - Unsupported CoveredEntity value(s): "+result.invalidEntities.join(", ")+".":"PASS - CoveredEntity values are NULL/blank, FPCC, or Sagebrush."});
+      checks.push({type:result.wrongProductDetails&&result.wrongProductDetails.length?"warn":"ok",text:result.wrongProductDetails&&result.wrongProductDetails.length?"WARNING - "+result.wrongProductDetails.length+" existing product(s) have incorrect income accounts and require manual editing.":"PASS - Existing products used this period have the correct income account.",collapsible:!!(result.wrongProductDetails&&result.wrongProductDetails.length),tableHeaders:["DrugName (SQL Column C)","CoveredEntity (SQL Column T)","Current Income Account","Expected Income Account"],tableRows:result.wrongProductTableRows||[]});
+      checks.push({type:result.mixedProducts&&result.mixedProducts.length?"warn":"ok",text:result.mixedProducts&&result.mixedProducts.length?"WARNING - "+result.mixedProducts.length+" product(s) have mixed CoveredEntity values.":"PASS - No mixed CoveredEntity products."});
+      if(result.highFees&&result.highFees.length)checks.push({type:"warn",text:"Please verify abnormal dispensing fees. Remove them only if they are confirmed not to be real dispensing fees.",collapsible:true,feeDetails:true});
+      renderChecks(content,checks);
+
+      const badge=el("overall-badge");
+      const hasFail=checks.some(c=>c.type==="fail");
+      const hasWarn=checks.some(c=>c.type==="warn")||result.highFees.length||result.fpccNamedNull.length;
+      badge.className="status-badge "+(hasFail?"fail":hasWarn?"warn":"pass");
+      badge.textContent=hasFail?"Needs correction":hasWarn?"Review flags":"Pass";
+    }
+    function addSummaryHeading(container,text){
+      const h=document.createElement("h3");h.className="summary-subhead";h.textContent=text;container.appendChild(h);
+    }
+    function renderSummaryTable(container,headers,rows){
+      const wrap=document.createElement("div");wrap.className="summary-table-wrap";const table=document.createElement("table"),head=document.createElement("thead"),hr=document.createElement("tr");
+      headers.forEach(h=>{const th=document.createElement("th");th.textContent=h;hr.appendChild(th)});head.appendChild(hr);table.appendChild(head);
+      const body=document.createElement("tbody");rows.forEach(row=>{const tr=document.createElement("tr");row.forEach((value,index)=>{const td=document.createElement("td");td.textContent=value===null||value===undefined?"":value;if(index>0)td.style.textAlign="right";tr.appendChild(td)});body.appendChild(tr)});table.appendChild(body);wrap.appendChild(table);container.appendChild(wrap);
+    }
+    function renderPaginatedWarningTable(container,headers,rows,pageSize){
+      const pageLength=pageSize||10;
+      let filtered=rows.slice(),page=1;
+      const tools=document.createElement("div");tools.className="warning-table-tools";
+      const search=document.createElement("input");search.type="search";search.className="warning-table-search";search.placeholder="Search table";search.setAttribute("aria-label","Search table");
+      tools.appendChild(search);container.appendChild(tools);
+      const wrap=document.createElement("div");wrap.className="summary-table-wrap";
+      const table=document.createElement("table"),head=document.createElement("thead"),hr=document.createElement("tr");
+      headers.forEach(h=>{const th=document.createElement("th");th.textContent=h;hr.appendChild(th)});
+      head.appendChild(hr);table.appendChild(head);const body=document.createElement("tbody");table.appendChild(body);wrap.appendChild(table);container.appendChild(wrap);
+      const pagination=document.createElement("div");pagination.className="warning-pagination";
+      const previous=document.createElement("button");previous.type="button";previous.className="warning-page-button";previous.textContent="Previous";
+      const status=document.createElement("span");
+      const next=document.createElement("button");next.type="button";next.className="warning-page-button";next.textContent="Next";
+      pagination.append(previous,status,next);container.appendChild(pagination);
+      function renderPage(){
+        const totalPages=Math.max(1,Math.ceil(filtered.length/pageLength));if(page>totalPages)page=totalPages;
+        body.replaceChildren();
+        const start=(page-1)*pageLength;
+        filtered.slice(start,start+pageLength).forEach(row=>{const tr=document.createElement("tr");row.forEach(value=>{const td=document.createElement("td");td.textContent=value===null||value===undefined?"":value;tr.appendChild(td)});body.appendChild(tr)});
+        if(!filtered.length){const tr=document.createElement("tr");const td=document.createElement("td");td.colSpan=headers.length;td.className="empty-state";td.textContent="No matching records.";tr.appendChild(td);body.appendChild(tr)}
+        status.textContent=filtered.length?("Page "+page+" of "+totalPages+" ("+filtered.length+" records)"):("0 records");
+        previous.disabled=page<=1;next.disabled=page>=totalPages;
+      }
+      search.addEventListener("input",()=>{const query=search.value.trim().toLowerCase();filtered=query?rows.filter(row=>row.some(value=>String(value===null||value===undefined?"":value).toLowerCase().includes(query))):rows.slice();page=1;renderPage()});
+      previous.addEventListener("click",()=>{if(page>1){page--;renderPage()}});
+      next.addEventListener("click",()=>{const totalPages=Math.max(1,Math.ceil(filtered.length/pageLength));if(page<totalPages){page++;renderPage()}});
+      renderPage();
+    }
+    function renderChecks(container,checks){
+      const list=document.createElement("div");list.className="check-list";
+      checks.forEach(check=>{
+        if(check.collapsible){
+          const row=document.createElement("details");row.className="check "+check.type+" check-collapsible";
+          const summary=document.createElement("summary");
+          const chevron=document.createElement("span");chevron.className="warning-chevron";chevron.textContent="\u25b8";
+          const icon=document.createElement("span");icon.className="check-icon";icon.textContent="\u26a0";
+          const text=document.createElement("span");text.textContent=check.text;
+          summary.append(chevron,icon,text);row.appendChild(summary);
+          const detail=document.createElement("div");detail.className="check-collapsible-detail";
+          if(check.feeDetails){
+            const result=state.result;
+            const rows=(result.highFees||[]).map(x=>[x.rx,dateText(x.date),x.drug,x.customer,x.total,x.fee]);
+            renderPaginatedWarningTable(detail,["Rxnumber","FillDate","DrugName","Customer","Total","FeePaid"],rows);
+          }else if(check.tableHeaders&&check.tableRows){
+            renderPaginatedWarningTable(detail,check.tableHeaders,check.tableRows);
+          }else if(check.details){
+            check.details.forEach(item=>{const p=document.createElement("div");p.textContent=item.text;detail.appendChild(p)});
+          }
+          row.appendChild(detail);
+          row.addEventListener("toggle",()=>{chevron.textContent=row.open?"\u25be":"\u25b8"});
+          list.appendChild(row);
+        }else{
+          const row=document.createElement("div");row.className="check "+check.type;
+          const icon=document.createElement("span");icon.className="check-icon";icon.textContent=check.type==="ok"?"\u2713":check.type==="warn"?"\u26a0":"\u2715";
+          const text=document.createElement("span");text.textContent=check.text;row.append(icon,text);list.appendChild(row);
+        }
+      });container.appendChild(list);
+    }
+    function renderReviewFlags(container,result){
+      const block=document.createElement("div");block.className="review-block";
+      const add=(text)=>{const item=document.createElement("div");item.className="review-item warn";item.textContent=text;block.appendChild(item)};
+      if(result.fpccNamedNull.length)add("FPCC-named drugs with NULL CoveredEntity: "+result.fpccNamedNull.length+". FPCC-named drugs have NULL CoveredEntity values. A full-month SQL pull may include additional CoveredEntity tags.");
+      else add("FPCC-named drugs with NULL CoveredEntity: 0.");
+      if(result.highFees.length){
+        add("Please verify abnormal dispensing fees. Remove them only if they are confirmed not to be real dispensing fees.");
+        const headers=["Rxnumber","FillDate","DrugName","Customer","Total","FeePaid"];
+        const rows=result.highFees.map(x=>[x.rx,dateText(x.date),x.drug,x.customer,x.total,x.fee]);renderSummaryTable(block,headers,rows);
+      }
+      result.newCustomers.forEach(x=>add("New Customer: "+x+" - Status: New Customer."));
+      result.nearMatches.forEach(x=>{const parts=x.split(" -> ");add("Near-match Customer: SQL "+(parts[0]||x)+" / QBO GL "+(parts[1]||"").replace(/.*\//,"")+" - Requires manual confirmation.")});
+      result.mixedProducts.forEach(x=>add("Mixed Product Income Account: "+x.name+" - Selected "+x.income+" - Review required."));
+      result.wrongProductDetails.forEach(x=>add("Existing Product: "+x.name+" - Current Income Account: "+(x.currentIncome||"(blank)")+" - Expected Income Account: "+x.expectedIncome+" - Manual edit required; do not re-import."));
+      if(!result.fpccNamedNull.length&&!result.highFees.length&&!result.newCustomers.length&&!result.nearMatches.length&&!result.mixedProducts.length&&!result.wrongProductDetails.length){const item=document.createElement("div");item.className="review-item";item.textContent="No additional review flags.";block.appendChild(item)}
+      container.appendChild(block);
+    }
+    function renderTable(id,headers,rows){
+      const box=el(id);box.replaceChildren();const wrap=document.createElement("div");wrap.className="table-wrap";const table=document.createElement("table"),head=document.createElement("thead"),hr=document.createElement("tr");
+      headers.forEach(h=>{const th=document.createElement("th");th.textContent=h;hr.appendChild(th)});head.appendChild(hr);table.appendChild(head);const body=document.createElement("tbody");
+      rows.forEach(r=>{const tr=document.createElement("tr");r.forEach(v=>{const td=document.createElement("td");td.textContent=v===null||v===undefined?"":v;tr.appendChild(td)});body.appendChild(tr)});table.appendChild(body);wrap.appendChild(table);box.appendChild(wrap);
+    }
+    el("download-button").addEventListener("click",download);
+    function download(){
+      const r=state.result;if(!r)return;
+      const wb=XLSX.utils.book_new();
+      const sales=r.sales.map(s=>[dateText(s.date),String(s.invoice),s.description,s.customer,s.cents/100,s.className]);
+      XLSX.utils.book_append_sheet(wb,XLSX.utils.aoa_to_sheet([saleHeaders,...sales]),"Wells Sales");
+      XLSX.utils.book_append_sheet(wb,XLSX.utils.aoa_to_sheet([productHeaders,...r.newProducts]),"Wells Products (new)");
+      XLSX.utils.book_append_sheet(wb,XLSX.utils.aoa_to_sheet([productHeaders,...r.allProducts]),"Wells Products (all)");
+      let dates=r.sales.map(s=>s.date).filter(Boolean).sort((a,b)=>a-b);const first=dates[0],last=dates[dates.length-1];const month=["Jan","Feb","Mar","Apr","May","Jun","Jul","Aug","Sep","Oct","Nov","Dec"];const name="Wells_Sales_"+(month[first?first.getUTCMonth():0])+"_"+(first?first.getUTCDate():1)+"-"+(last?last.getUTCDate():first?first.getUTCDate():1)+"_"+(first?first.getUTCFullYear():new Date().getFullYear())+".xlsx";
+      XLSX.writeFile(wb,name,{compression:true});
+    }
+    function reset(){inputs.forEach(([key,inputId,statusId])=>{delete state.files[key];el(inputId).value="";el(statusId).classList.remove("ready");el(statusId).lastElementChild.textContent="No file selected"});state.result=null;el("process-button").disabled=true;el("download-button").disabled=true;el("results").classList.remove("visible");hide("error-notice");hide("info-notice")}
+  })();
+  </script>
+</body>
+</html>
