@@ -62,13 +62,9 @@
       border-radius: 12px;
       box-shadow: var(--shadow);
     }
-    .sidebar-label { padding: 5px 10px 8px; color: var(--muted); font-size: 10px; font-weight: 800; letter-spacing: .1em; text-transform: uppercase; }
-    .sidebar-group-label { padding: 14px 10px 6px; color: var(--muted); font-size: 10px; font-weight: 800; letter-spacing: .1em; text-transform: uppercase; }
-    .sidebar-divider { height: 1px; margin: 8px 6px 0; background: var(--line); }
     .sidebar-link {
       display: flex;
       align-items: center;
-      gap: 10px;
       width: 100%;
       padding: 10px;
       border: 0;
@@ -83,19 +79,6 @@
     }
     .sidebar-link:hover { background: #f3f8f5; color: var(--green-dark); }
     .sidebar-link.active { background: var(--green-pale); color: var(--green); }
-    .sidebar-index {
-      display: grid;
-      place-items: center;
-      width: 23px;
-      height: 23px;
-      flex: 0 0 23px;
-      border-radius: 7px;
-      background: #f1f5f3;
-      color: #71817a;
-      font-size: 9px;
-      font-weight: 800;
-    }
-    .sidebar-link.active .sidebar-index { background: #d3eadc; color: var(--green); }
     .app-layout > main { width: 100%; min-width: 0; max-width: none; margin: 0; padding: 8px 0 30px; }
     .intro { display: flex; justify-content: space-between; gap: 24px; align-items: end; margin-bottom: 22px; }
     .eyebrow { color: var(--green); font-size: 11px; font-weight: 800; letter-spacing: .12em; text-transform: uppercase; }
@@ -200,9 +183,6 @@
     @media (max-width: 950px) {
       .app-layout { grid-template-columns: 1fr; gap: 12px; padding: 14px 20px 32px; }
       .sidebar { position: static; flex-direction: row; flex-wrap: wrap; align-items: center; gap: 4px; padding: 8px; }
-      .sidebar-label { width: 100%; padding: 2px 8px 5px; }
-      .sidebar-group-label { padding: 5px 8px; }
-      .sidebar-divider { height: 22px; width: 1px; margin: 0 4px; }
       .sidebar-link { width: auto; }
     }
     @media (max-width: 700px) {
@@ -211,9 +191,7 @@
       .privacy { display: none; }
       .app-layout { padding: 10px 13px 26px; }
       .sidebar { flex-wrap: nowrap; overflow-x: auto; }
-      .sidebar-label, .sidebar-group-label, .sidebar-divider { display: none; }
       .sidebar-link { flex: 0 0 auto; padding: 8px; }
-      .sidebar-index { width: 20px; height: 20px; flex-basis: 20px; }
       .app-layout > main { padding-top: 2px; }
       .intro { align-items: flex-start; flex-direction: column; gap: 12px; }
       h2 { font-size: 22px; }
@@ -244,14 +222,8 @@
 
   <div class="app-layout">
     <aside class="sidebar" aria-label="Application navigation">
-      <div class="sidebar-label">Trinity SOP</div>
-      <a class="sidebar-link" href="#upload-section"><span class="sidebar-index">01</span><span>Upload files</span></a>
-      <div class="sidebar-divider" aria-hidden="true"></div>
-      <div class="sidebar-group-label">Review sheets</div>
-      <button class="sidebar-link sidebar-tab active" type="button" data-sidebar-tab="sales" aria-current="page"><span class="sidebar-index">02</span><span>Sales Sheet</span></button>
-      <button class="sidebar-link sidebar-tab" type="button" data-sidebar-tab="new-products"><span class="sidebar-index">03</span><span>Products (new)</span></button>
-      <button class="sidebar-link sidebar-tab" type="button" data-sidebar-tab="all-products"><span class="sidebar-index">04</span><span>Products (all)</span></button>
-      <button class="sidebar-link sidebar-tab" type="button" data-sidebar-tab="summary"><span class="sidebar-index">05</span><span>Summary</span></button>
+      <a class="sidebar-link sidebar-tab active" href="index.html" aria-current="page">Trinity Sales</a>
+      <a class="sidebar-link" href="Wells%20Pharmacy%20Sales.html">Wells Pharmacy Sales</a>
     </aside>
     <main>
     <section class="intro">
